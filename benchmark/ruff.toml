@@ -77,7 +77,7 @@ fixable = ["ALL"]
 unfixable = []
 
 [lint.isort]
-known-first-party = ["lib", "paths", "execute", "export", "plot"]
+known-first-party = ["lib", "paths", "execute", "export", "grafana_load", "grafana_site"]
 [lint.mccabe]
 max-complexity = 10
 
@@ -99,7 +99,6 @@ convention = "google"
 
 # Entry points print to stdout (T201); no copyright-header convention (CPY001).
 "src/execute.py" = ["T201", "CPY001"]
-"src/plot.py" = ["T201", "CPY001"]
 "src/export.py" = ["T201", "CPY001"]
 "src/grafana_load.py" = ["T201", "CPY001"]
 "src/grafana_site.py" = ["T201", "CPY001"]

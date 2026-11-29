@@ -14,8 +14,7 @@ From `benchmark/`:
 make seed      # generate + upload + BatchWrite PDM
 make run       # size sweep only (needs a prior seed, or existing PDM rows)
 make export    # results/raw/ -> phase-timings.csv
-make plot      # phase-timings.csv -> figures/   (alias: make graph)
-make report    # export + plot
+make report    # export + render + deploy the dashboard site
 make all       # seed + run + report
 ```
 
@@ -83,7 +82,7 @@ export PYTHONPATH=src
 uv run python -m execute --setup-only
 uv run python -m execute --skip-generate --skip-seed --reps 1
 uv run python -m export
-uv run python -m plot
+uv run python -m grafana_site
 ```
 
 | Flag | Meaning |
@@ -98,21 +97,20 @@ Setup resolves the service catalog once (API Gateway URLs; CSAV registry via liv
 
 Each sweep writes `results/raw/sweep-<unix>.json`. Stop with Ctrl-C and terminate leftover `*-execution-service-run` EC2 instances if needed.
 
-## Export and figures
+## Export and report
 
 ```sh
 make export    # every results/raw/sweep-*.json + telemetry-service + cost-service -> phase-timings.csv
-make plot      # -> results/figures/sweep-phases.png, sweep-scaling.png, sweep-cost.png, sweep-cost-services.png
-make report    # both
+make report    # export, then render and deploy the static dashboard site
 ```
 
-`export` also reads `GET /cost/{algorithmId}?runId=` and adds per-service (`ec2_cost_usd`, `dynamodb_cost_usd`, `s3_cost_usd`, `sqs_cost_usd`, `lambda_cost_usd`, `apigateway_cost_usd`) and `total_cost_usd` columns. `plot` writes `sweep-cost.png` (total cost vs size) and `sweep-cost-services.png` (cost by AWS service). These are list-price estimates, not the bill - see [`../docs/cost-service.md`](../docs/cost-service.md). Cost rows land asynchronously via SQS, so run `export` after the sweep has settled.
+`export` also reads `GET /cost/{algorithmId}?runId=` and adds per-service (`ec2_cost_usd`, `dynamodb_cost_usd`, `s3_cost_usd`, `sqs_cost_usd`, `lambda_cost_usd`, `apigateway_cost_usd`) and `total_cost_usd` columns. These are list-price estimates, not the bill - see [`../docs/cost-service.md`](../docs/cost-service.md). Cost rows land asynchronously via SQS, so run `export` after the sweep has settled.
 
 To export one sweep only, move other `results/raw/sweep-*.json` files aside first. Drop or re-run failed reps (`error` in raw JSON, or PDM 500s) before treating the CSV as final.
 
 ### Dashboard (Grafana)
 
-`make dashboard-up` starts a local Grafana + Postgres stack with Docker Compose, loads `results/phase-timings.csv`, and provisions the "SCE Benchmark" dashboard at <http://127.0.0.1:3001/d/bench/sce-benchmark>. The panels mirror the CSV figures: scaling (total time vs size), total cost vs size, the per-tree phase breakdown, the selected-size (10K/80K/150K) phase breakdown, cost by AWS service, and a runs table.
+`make dashboard-up` starts a local Grafana + Postgres stack with Docker Compose, loads `results/phase-timings.csv`, and provisions the "SCE Benchmark" dashboard at <http://127.0.0.1:3001/d/bench/sce-benchmark>. The panels cover scaling (total time vs size), total cost vs size, the per-tree phase breakdown, the selected-size (10K/80K/150K) phase breakdown, cost by AWS service, and a runs table.
 
 ```sh
 make report         # refresh phase-timings.csv first
@@ -135,7 +133,7 @@ make site          # render the Grafana dashboard -> results/site/index.html
 make site-deploy   # npx wrangler deploy
 ```
 
-Deploy needs `CLOUDFLARE_ACCOUNT_ID` in the root `.env`; the existing `CLOUDFLARE_API_TOKEN` (global key) is used for auth, or set `CLOUDFLARE_API_KEY`. The Worker name and asset directory live in `wrangler.jsonc`. It is published at <https://sce-benchmark.secure-rads-research-site.workers.dev>. Re-run `make site-deploy` after a new sweep to update the page. Grafana stays local; the static page is the deployed artifact.
+`make report` (and so `make all`) runs `site-deploy` after `export`, so every benchmark run republishes the page. Deploy requires `CLOUDFLARE_ACCOUNT_ID` in the root `.env`; the existing `CLOUDFLARE_API_TOKEN` (global key) is used for auth, or set `CLOUDFLARE_API_KEY`. The Worker name and asset directory live in `wrangler.jsonc`. It is published at <https://sce-benchmark.secure-rads-research-site.workers.dev>. Grafana stays local; the static page is the deployed artifact.
 
 ### Event boundaries
 
@@ -163,10 +161,9 @@ Existing committed results use the earlier event contract (`data-decrypted` afte
 
 | Path | Role |
 | --- | --- |
-| `Makefile` | `seed` / `run` / `export` / `plot` / `report` / `all` |
+| `Makefile` | `seed` / `run` / `export` / `report` / `site` / `site-deploy` / `all` |
 | `src/execute.py` | Setup and size sweep (`--setup-only`, `--skip-*`) |
 | `src/export.py` | Raw JSON + telemetry-service → `phase-timings.csv` |
-| `src/plot.py` | CSV → phase / scaling figures |
 | `src/lib/catalog.py` | `ApiGatewayService` / `Ec2HttpService` catalog |
 | `src/lib/config.py` | Trial constants + `resolve()` |
 | `src/lib/tree.py` | `Tree` StrEnum |
@@ -174,5 +171,5 @@ Existing committed results use the earlier event contract (`data-decrypted` afte
 | `src/lib/http.py` | httpx helpers (sync + async) |
 | `src/lib/log.py` | loguru + richuru |
 | `src/paths.py` | Package / results / repo roots |
-| `results/` | Raw JSON, `phase-timings.csv`, figures (tracked) |
+| `results/` | Raw JSON, `phase-timings.csv` (tracked) |
 | `../seeding/` | Shared generate + BatchWrite seeders |

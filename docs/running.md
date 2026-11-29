@@ -53,7 +53,7 @@ make secure-rads-build-all                 # build and register all samples
 make secure-rads-seed                      # generate and seed all datasets
 make secure-rads-run-all                   # run all samples
 make benchmark                             # Exp1/Exp2 size sweep (override REPS= TREES= …)
-make benchmark-report                      # export sweep CSV + figures
+make benchmark-report                      # export sweep CSV, render + deploy the dashboard site
 make benchmark-dashboard                   # start the local Grafana dashboard
 make benchmark-site                        # generate the static dashboard
 make benchmark-site-deploy                 # publish it to Cloudflare Workers

@@ -16,15 +16,14 @@ GRAFANA_COMPOSE := grafana/docker-compose.yml
 
 WRANGLER ?= npx --yes wrangler@4
 
-.PHONY: help seed run export plot graph report site site-deploy dashboard-up dashboard-load dashboard-down all
+.PHONY: help seed run export report site site-deploy dashboard-up dashboard-load dashboard-down all
 
 help:
 	@echo "benchmark targets:"
 	@echo "  make seed      # generate dataset, upload algorithms, BatchWrite PDM"
 	@echo "  make run       # size sweep only (override REPS= TREES=)"
 	@echo "  make export    # results/raw/ -> phase-timings.csv"
-	@echo "  make plot      # phase-timings.csv -> figures/ (alias: graph)"
-	@echo "  make report    # export + plot"
+	@echo "  make report    # export + render + deploy the dashboard site"
 	@echo "  make site      # render the Grafana dashboard -> results/site/index.html"
 	@echo "  make site-deploy # publish results/site to Cloudflare Workers"
 	@echo "  make dashboard-up   # start Grafana + Postgres and load phase-timings.csv"
@@ -36,7 +35,7 @@ help:
 	@echo "  make seed"
 	@echo "  make run REPS=1"
 	@echo "  make run TREES=rads REPS=2"
-	@echo "  make export && make plot"
+	@echo "  make export && make site"
 	@echo "  make all REPS=3"
 
 seed:
@@ -48,19 +47,14 @@ run:
 export:
 	uv run python -m export
 
-plot:
-	uv run python -m plot
-
-graph: plot
-
-report: export plot
-	@echo "wrote results/phase-timings.csv and results/figures/"
+report: export site-deploy
 
 site: dashboard-up
 	uv run python -m grafana_site
 	@echo "site: results/site/index.html"
 
 site-deploy: site
+	$(call env_require,CLOUDFLARE_ACCOUNT_ID)
 	@if [ -n "$(CLOUDFLARE_API_KEY)" ]; then \
 		env -u CLOUDFLARE_API_TOKEN CLOUDFLARE_EMAIL="$(CLOUDFLARE_EMAIL)" CLOUDFLARE_API_KEY="$(CLOUDFLARE_API_KEY)" \
 			CLOUDFLARE_ACCOUNT_ID="$(CLOUDFLARE_ACCOUNT_ID)" $(WRANGLER) deploy --config wrangler.jsonc; \
