@@ -27,7 +27,7 @@ PHASES: dict[str, dict[str, Window]] = {
         "attestation": ("unit-ready", "attested"),
         "data_retrieval": ("attested", "records-stored-locally"),
         "algorithm_processing": ("records-stored-locally", "dc-app-completed"),
-        "result_delivery": ("output-sent", "result-persisted"),
+        "result_delivery": ("dc-app-completed", "result-persisted"),
         "total": ("run-requested", "result-persisted"),
     },
     "rads": {
@@ -127,7 +127,7 @@ def window_seconds(by_event: dict[str, str], window: Window) -> str:
 def main() -> int:
     runs = load_runs()
     if not runs:
-        logger.error("no sweep rows in {}; run `make execute` first", RAW_DIR)
+        logger.error("no sweep rows in {}; run `make run` first", RAW_DIR)
         return 1
 
     try:
