@@ -127,11 +127,11 @@ The stack binds Grafana to loopback and uses anonymous-admin for local use; do n
 
 ### Static site (Cloudflare Workers)
 
-`make site` starts the local Grafana stack, renders every dashboard panel to PNG through the bundled `grafana-image-renderer` (pinned to 3.12.9; v4/v5 crash on this setup), and writes a single self-contained `results/site/index.html` with no server or external assets. `make site-deploy` publishes that directory as a Cloudflare Worker with static assets.
+`make site` starts the local Grafana stack, renders the whole dashboard to one PNG through the bundled `grafana-image-renderer` (pinned to 3.12.9; v4/v5 crash on this setup), and writes a single self-contained `results/site/index.html` with no server or external assets. `make site-deploy` publishes that directory as a Cloudflare Worker with static assets.
 
 ```sh
 make report
-make site          # render Grafana panels -> results/site/index.html
+make site          # render the Grafana dashboard -> results/site/index.html
 make site-deploy   # npx wrangler deploy
 ```
 
