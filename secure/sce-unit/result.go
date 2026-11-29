@@ -43,7 +43,6 @@ func getResultSigner() *ecdsa.PrivateKey {
 	return resultSigner.key
 }
 
-// Verified against the public key verifier-service recorded at attestation.
 func sendResult(info runInfo, p resultPayload) error {
 	key := getResultSigner()
 	if key == nil {

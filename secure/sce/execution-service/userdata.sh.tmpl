@@ -16,8 +16,7 @@ emit_cost() {
     -d "{\"algorithmId\":\"{{.AlgorithmId}}\",\"runId\":\"{{.RunId}}\",\"eventId\":\"$(cat /proc/sys/kernel/random/uuid)\",\"phase\":\"execution\",\"service\":\"$1\",\"operation\":\"$2\",\"quantity\":$3,\"timestamp\":\"$(date -u +%Y-%m-%dT%H:%M:%S.%NZ)\"}" >/dev/null || true
 }
 
-# Always self-terminate on exit. sce-unit sends the signed result to the DC webhook itself, so the host
-# never builds or publishes results.
+# Always self-terminate on exit; sce-unit delivers the signed result itself.
 finish() {
   set +e
   TOKEN=$(curl -s -X PUT "http://169.254.169.254/latest/api/token" -H "X-aws-ec2-metadata-token-ttl-seconds: 21600")
@@ -50,8 +49,7 @@ emit_cost s3 get 1
 # Checkpoint: the algorithm artifact (EIF) is now on the host, before the enclave is launched.
 emit_event artifact-retrieved
 
-# Serve this run's id, record limit, and webhook URL to the enclave on port 5001 - the enclave takes no
-# user-data, so it has no other way to learn them (the EIF carries per-algorithm config).
+# The enclave takes no user-data, so per-run values (the EIF carries per-algorithm config) come from port 5001.
 python3 - > /dev/null <<'PYEOF' &
 import json, socket
 s = socket.socket(socket.AF_VSOCK, socket.SOCK_STREAM)

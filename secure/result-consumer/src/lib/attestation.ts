@@ -7,8 +7,7 @@ export interface RunAttestation {
   publicKey: string;
 }
 
-// Fetches the key verifier-service bound to this run during attestation. The response is pinned to the
-// verifier leaf SPKI, the same way downstream services pin the JWKS endpoint.
+// Pinned to the verifier leaf SPKI, the same way downstream services pin the JWKS endpoint.
 export function fetchRunAttestation(
   host: string,
   pinSha256: string,

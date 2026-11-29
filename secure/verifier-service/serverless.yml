@@ -76,7 +76,7 @@ functions:
   jwks:
     handler: src/handlers/jwks.handler
 
-  # The DC reads the public key recorded for one run.
+  # No auth: it only serves the public key the DC verifies a run's signed result against.
   runSigningKey:
     handler: src/handlers/runSigningKey.handler
 

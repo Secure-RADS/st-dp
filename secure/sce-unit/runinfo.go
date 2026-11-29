@@ -14,8 +14,7 @@ import (
 // no other way to learn the per-run id it was launched for (the EIF only carries the per-algorithm config).
 const hostRunIDPort = 5001
 
-// runInfo is the per-run data the host serves on hostRunIDPort: the run id, record limit (0 = whole
-// dataset), and DC webhook URL. The enclave takes no user-data, so this is its only source for all of them.
+// The enclave takes no user-data, so the host serves these on hostRunIDPort; Size 0 means the whole dataset.
 type runInfo struct {
 	RunID      string `json:"runId"`
 	Size       int    `json:"size"`
