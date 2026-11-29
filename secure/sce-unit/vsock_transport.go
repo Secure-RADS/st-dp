@@ -39,7 +39,7 @@ func (e pinnedEndpoint) client() *http.Client {
 	return pinnedVsockHTTPClient(e.host, e.pubKeySHA, e.proxyPort)
 }
 
-// verifier and pdm pair each service's baked-in host/pin with its fixed proxy port.
+// Each endpoint pairs a service's baked-in host/pin with its fixed proxy port.
 func (c runConfig) verifier() pinnedEndpoint {
 	return pinnedEndpoint{c.VerifierHost, c.VerifierPubKeySHA256, verifierProxyPort}
 }
@@ -95,8 +95,7 @@ func pinnedVsockHTTPClient(host, pinSHA256 string, proxyPort uint32) *http.Clien
 	}
 }
 
-// net.FileConn doesn't recognize AF_VSOCK (returns "protocol not supported"), so this needs a real vsock-aware
-// net.Conn rather than the raw-fd wrapping used elsewhere in this file.
+// net.FileConn doesn't recognize AF_VSOCK (returns "protocol not supported"), so raw-fd wrapping won't work here.
 func dialVsock(ctx context.Context, cid, port uint32) (net.Conn, error) {
 	type result struct {
 		conn net.Conn

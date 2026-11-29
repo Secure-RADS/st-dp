@@ -39,6 +39,9 @@ func decryptRecord(dek []byte, blob json.RawMessage) (json.RawMessage, error) {
 	if err != nil {
 		return nil, err
 	}
+	if len(nonce) != gcm.NonceSize() {
+		return nil, fmt.Errorf("nonce is %d bytes, want %d", len(nonce), gcm.NonceSize())
+	}
 	if len(body) < gcm.Overhead() {
 		return nil, fmt.Errorf("ciphertext too short")
 	}

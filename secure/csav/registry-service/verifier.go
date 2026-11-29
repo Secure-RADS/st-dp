@@ -43,10 +43,7 @@ type registerPCRsRequest struct {
 	PCR2        string `json:"pcr2"`
 }
 
-// registerPCRs hands PCR measurements to verifier-service over mTLS, pinning
-// its leaf cert's public key on top of normal chain verification - trust
-// material (client cert/key, pinned pubkey hash) is baked in at build time,
-// not configurable at runtime.
+// registerPCRs hands PCR measurements to verifier-service over mTLS, trusting its leaf only by the pubkey pin from the env.
 func registerPCRs(ctx context.Context, algorithmId string, pcrs pcrMeasurements) error {
 	pinnedPubKeySHA256 := os.Getenv(verifierPinnedPubKeyEnv)
 	if verifierURL == "" || pinnedPubKeySHA256 == "" {
