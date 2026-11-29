@@ -2,8 +2,9 @@ import { PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { CostPhase, recordRequest } from "@srads/common/cost";
 import { requiredEnv } from "@srads/common/env";
+import { jsonResponse } from "@srads/common/http";
 import type { APIGatewayProxyHandlerV2 } from "aws-lambda";
-import { jsonResponse, parseBody } from "../lib/http.js";
+import { parseBody } from "../lib/http.js";
 import { algorithmRequestSchema } from "../lib/schema.js";
 
 const s3 = new S3Client({});

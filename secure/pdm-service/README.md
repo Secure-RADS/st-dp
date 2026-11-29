@@ -18,7 +18,7 @@ Bun is used as the local dev/bundle tool only (`bun install`) - the Lambda itsel
 - A second domain name (`pdm-mtls.sr.secure-rads.org`) + ACM certificate for the mTLS count API, passed as `mtlsDomainName`/`mtlsCertificateArn`. The wildcard `*.sr.secure-rads.org` certificate covers it.
 - The execution-service client certificate public cert in the stack's `TruststoreBucket`, and the matching cert/key in SSM at `/secure-rads/pdm-service/client-cert` and `/secure-rads/pdm-service/client-key`.
 - verifier-service's public (attest) domain TLS leaf cert pubkey SHA-256, passed as the `verifierJwksPubkeySha256` param - pinned on JWKS fetches on top of normal CA verification. Without the pin, a MITM could swap in its own JWKS and mint tokens that verify locally.
-- verifier-service deployed with its ML-DSA-87 signing key at SSM `/verifier-service/jwt-signing-key` (see secure/verifier-service/README.md).
+- verifier-service deployed with its ML-DSA-87 signing key at SSM `/secure-rads/verifier-service/jwt-signing-key` (see secure/verifier-service/README.md).
 
 ## Deploy
 

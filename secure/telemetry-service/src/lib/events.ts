@@ -1,9 +1,9 @@
 // Keep producer event enums in sync with this ingest allowlist.
 // Emitted before attestation. Telemetry accepts them without a token.
-export const PRE_ATTESTATION_EVENTS = ["enclave-started", "unit-ready"] as const;
+const PRE_ATTESTATION_EVENTS = ["enclave-started", "unit-ready"] as const;
 
 // Emitted after attestation. Telemetry does not verify the enclave token; it stores the timeline only.
-export const ENCLAVE_EVENTS = [
+const ENCLAVE_EVENTS = [
   "attested",
   "records-fetched",
   "records-decrypted",
@@ -40,14 +40,6 @@ export type RunEvent = (typeof RUN_EVENTS)[number];
 
 export function isRunEvent(value: unknown): value is RunEvent {
   return typeof value === "string" && RUN_EVENTS.includes(value);
-}
-
-export function isEnclaveEvent(value: unknown): value is (typeof ENCLAVE_EVENTS)[number] {
-  return typeof value === "string" && (ENCLAVE_EVENTS as readonly string[]).includes(value);
-}
-
-export function isPreAttestationEvent(value: unknown): value is (typeof PRE_ATTESTATION_EVENTS)[number] {
-  return typeof value === "string" && (PRE_ATTESTATION_EVENTS as readonly string[]).includes(value);
 }
 
 export function isHostEvent(value: unknown): value is (typeof HOST_EVENTS)[number] {

@@ -1,5 +1,5 @@
-// Canonical rads run-timeline event names. Every producer emits one of these; log-service rejects anything else
-// at ingest. Producers (registry, execution control plane, the EC2 executor) mirror this list - keep them in sync.
+// Canonical rads run-timeline event names. Every producer emits one of these; ingest rejects anything else.
+// Producers (registry, execution control plane, the EC2 executor) mirror this list - keep them in sync.
 export const RUN_EVENTS = [
   // Build phase (registry-service); no runId (the build records the algorithm).
   "image-uploaded",

@@ -1,5 +1,3 @@
-import { stringify } from "csv-stringify/sync";
-
 export interface CostRow {
   algorithmId: string;
   runId: string;
@@ -14,7 +12,7 @@ export interface CostRow {
   detail: unknown;
 }
 
-const COLUMNS = [
+export const COST_COLUMNS = [
   "algorithmId",
   "runId",
   "phase",
@@ -26,17 +24,25 @@ const COLUMNS = [
   "timestamp",
   "receivedAt",
   "detail",
-];
+] as const satisfies readonly (keyof CostRow)[];
+
+export function toRow(item: Record<string, unknown>): CostRow {
+  return {
+    algorithmId: item.AlgorithmId as string,
+    runId: item.RunId as string,
+    phase: item.Phase as string,
+    service: item.Service as string,
+    operation: item.Operation as string,
+    quantity: item.Quantity as number,
+    unit: item.Unit as string,
+    costUsd: item.CostUsd as number,
+    timestamp: item.Timestamp as string,
+    receivedAt: item.ReceivedAt as string,
+    detail: item.Detail ?? null,
+  };
+}
 
 // CSV can't carry a cursor in the body, so the next-page token rides on a response header for clients that page.
 export function csvHeaders(nextCursor: string | null): Record<string, string> {
   return nextCursor ? { "content-type": "text/csv", "x-next-cursor": nextCursor } : { "content-type": "text/csv" };
-}
-
-export function toCsv(rows: CostRow[]): string {
-  // Serialize detail objects as JSON so csv-stringify emits one cell instead of [object Object].
-  return stringify(
-    rows.map((row) => ({ ...row, detail: row.detail == null ? "" : JSON.stringify(row.detail) })),
-    { header: true, columns: COLUMNS },
-  );
 }

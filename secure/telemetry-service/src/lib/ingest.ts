@@ -1,4 +1,4 @@
-import { isHostEvent, isRunEvent, RUN_EVENTS } from "./events.js";
+import { isHostEvent, isInternalEvent, isRunEvent, RUN_EVENTS } from "./events.js";
 
 type EventOrigin = "enclave" | "host" | "service";
 
@@ -13,6 +13,11 @@ export interface ParsedEvent {
 }
 
 export type IngestedEvent = ParsedEvent;
+
+function eventOrigin(name: string): EventOrigin {
+  if (isHostEvent(name)) return "host";
+  return isInternalEvent(name) ? "service" : "enclave";
+}
 
 export function parseIngestBody(body: unknown): ParsedEvent | { error: string } {
   if (typeof body !== "object" || body === null) {
@@ -50,6 +55,6 @@ export function parseIngestBody(body: unknown): ParsedEvent | { error: string } 
     timestamp: timestamp as string,
     detail: (detail as Record<string, unknown> | undefined) ?? null,
     receivedAt: new Date().toISOString(),
-    origin: isHostEvent(name) ? "host" : "enclave",
+    origin: eventOrigin(name),
   };
 }

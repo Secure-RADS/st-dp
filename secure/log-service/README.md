@@ -14,7 +14,7 @@ The public domain carries the subject-access write and read paths:
 
 ## Authentication
 
-When `VERIFIER_JWKS_URL` is set, `POST /subject-access` verifies the ML-DSA-87 access token that verifier-service mints only after a successful Nitro attestation (`src/lib/jwt.ts` on the shared `@srads/common/jwt` verifier, with SPKI-pinned TLS on the JWKS fetch and `aud=log-service`). The token's `sub` must match the request's `algorithmId`, and the request's `runId` must match the token's `run_id`, so the trail cannot be written for another algorithm or run. The read paths are open, matching the PDM DSAR relay.
+`POST /subject-access` verifies the ML-DSA-87 access token that verifier-service mints only after a successful Nitro attestation (`src/lib/jwt.ts` on the shared `@srads/common/jwt` verifier, with SPKI-pinned TLS on the JWKS fetch and `aud=log-service`; `VERIFIER_JWKS_URL` and `VERIFIER_JWKS_PUBKEY_SHA256` are required at startup). The token's `sub` must match the request's `algorithmId`, and the request's `runId` must match the token's `run_id`, so the trail cannot be written for another algorithm or run. The read paths are open, matching the PDM DSAR relay.
 
 The `rads` baseline has no verifier, so its log-service accepts subject-access writes without a token.
 

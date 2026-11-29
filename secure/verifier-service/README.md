@@ -24,7 +24,7 @@ Downstream services (pdm-service, kms-service, log-service) verify the JWT local
 | `jti` | random 32 hex chars | unique per minted token, even within one refresh session |
 | `run_id` | run ID from `/attest` | the only source of `runId` pdm-service and kms-service trust for cost and DSAR attribution; a token without it is rejected |
 
-Expiry behavior: access tokens live **2 hours** (`ACCESS_TOKEN_TTL_SECONDS` in `src/lib/tokens.ts`). sce-unit refreshes 30 s before expiry via `/refresh`; the refresh token itself is opaque, lives **4 hours** (it must outlive the access token), and is stored SHA-256-hashed with a `Revoked` flag in `AttestationSessionTable` - revoking a session row stops refreshes immediately, and already-minted access JWTs die within at most 2 hours. Signing key: an ML-DSA-87 (FIPS 204) private key in SSM SecureString `/verifier-service/jwt-signing-key`, whose `kid` is the RFC 7638 thumbprint of its public JWK.
+Expiry behavior: access tokens live **2 hours** (`ACCESS_TOKEN_TTL_SECONDS` in `src/lib/tokens.ts`). sce-unit refreshes 30 s before expiry via `/refresh`; the refresh token itself is opaque, lives **4 hours** (it must outlive the access token), and is stored SHA-256-hashed with a `Revoked` flag in `AttestationSessionTable` - revoking a session row stops refreshes immediately, and already-minted access JWTs die within at most 2 hours. Signing key: an ML-DSA-87 (FIPS 204) private key in SSM SecureString `/secure-rads/verifier-service/jwt-signing-key`, whose `kid` is the RFC 7638 thumbprint of its public JWK.
 
 `/attest`, `/challenge`, and `/refresh` are deliberately not behind mTLS: a static client cert baked into the EIF would be extractable by anyone who can pull the artifact from S3 and decompose it, and would be redundant anyway - the attestation document itself (PCR0/1/2) is the real identity proof. So they (plus the JWKS endpoint) live on a second `AWS::ApiGatewayV2::Api` with a plain-TLS custom domain, pinned by callers to its leaf pubkey instead (same scheme registry-service already uses against the mTLS domain).
 
@@ -36,12 +36,12 @@ Bun is used as the local dev/bundle tool only (`bun install`) - the Lambda itsel
 
 - Two domain names + ACM certificates already provisioned, one per custom domain - `serverless.yml` takes these as `domainName`/`certificateArn` (mTLS) and `publicDomainName`/`publicCertificateArn` (plain TLS) params, it does not create them.
 - The truststore PEM in `TruststoreBucket` bundles the mTLS client cert: registry-service's (`secure/csav/registry-service/tls/client.crt`, from `make gen-client-cert` there). `TruststoreBucket` is versioned per AWS's guidance for safe truststore rollovers.
-- Once deployed, each custom domain's TLS leaf cert pubkey SHA-256 needs to be read back and pinned on the other side: the mTLS domain's into registry-service's `VERIFIER_PUBKEY_SHA256` (`secure/csav/registry-service/verifier.go`), the public domain's into registry-service's `VERIFIER_HOST`/pubkey used to bake `sce-unit`'s run config (`secure/csav/registry-service/rootfs.go`), into execution-service's `VERIFIER_HOST` (`secure/sce/execution-service/Makefile`), and into pdm-service's `verifierJwksPubkeySha256` (pinned on JWKS fetches). Manual bootstrap step since both sides pin each other.
-- An ML-DSA-87 (FIPS 204) JWT signing key, stored as an SSM SecureString at `/verifier-service/jwt-signing-key`:
+- Once deployed, each custom domain's TLS leaf cert pubkey SHA-256 needs to be read back and pinned on the other side: the mTLS domain's into registry-service's `VERIFIER_PUBKEY_SHA256` (`secure/csav/registry-service/verifier.go`), the public domain's into registry-service's `VERIFIER_HOST`/pubkey used to bake `sce-unit`'s run config (`secure/csav/registry-service/rootfs.go`), into execution-service's `VERIFIER_HOST` (`VERIFIER_ATTEST_HOST` in `secure/sce/Makefile`), and into pdm-service's `verifierJwksPubkeySha256` (pinned on JWKS fetches). Manual bootstrap step since both sides pin each other.
+- An ML-DSA-87 (FIPS 204) JWT signing key, stored as an SSM SecureString at `/secure-rads/verifier-service/jwt-signing-key`:
 
 ```sh
 openssl genpkey -algorithm ML-DSA-87 -out jwt-signing-key.pem
-aws ssm put-parameter --name /verifier-service/jwt-signing-key --type SecureString --value file://jwt-signing-key.pem
+aws ssm put-parameter --name /secure-rads/verifier-service/jwt-signing-key --type SecureString --value file://jwt-signing-key.pem
 ```
 
 (The key must be PKCS#8 "BEGIN PRIVATE KEY" PEM - `genpkey` emits this by default. ML-DSA generation needs OpenSSL 3.5+.)

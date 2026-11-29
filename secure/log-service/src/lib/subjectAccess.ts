@@ -33,10 +33,9 @@ export function parseSubjectAccessBody(body: unknown): SubjectAccessIngest | { e
   return { ...result.data, receivedAt: new Date().toISOString() };
 }
 
-// The sort key is (timestamp, algorithmId, runId). That tuple is unique per item: a data subject's record
-// lives on exactly one PDM page, so it is read once per run by exactly one algorithm. Dropping the old
-// random nonce makes writes idempotent - a redelivered ingest overwrites an identical row instead of
-// appending a duplicate.
+// The sort key is (timestamp, algorithmId, runId), unique per item: a data subject's record lives on exactly one
+// PDM page, so it is read once per run by exactly one algorithm. A chunk retried inside one ingest overwrites an
+// identical row; a repeat ingest for the same run is rejected with 409 before any write.
 export function toItem(row: SubjectAccessRow): Record<string, unknown> {
   return {
     DataSubjectId: row.dataSubjectId,

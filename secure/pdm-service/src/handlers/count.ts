@@ -1,31 +1,38 @@
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import { DynamoDBDocumentClient, QueryCommand } from "@aws-sdk/lib-dynamodb";
 import { CostPhase, costEvent, recordRequest } from "@srads/common/cost";
+import { ifTableExists, withThrottleRetry } from "@srads/common/dynamo";
 import { requiredEnv } from "@srads/common/env";
+import { jsonResponse } from "@srads/common/http";
+import { isAlgorithmId } from "@srads/common/ids";
 import type { APIGatewayProxyHandlerV2 } from "aws-lambda";
 
 const ddb = DynamoDBDocumentClient.from(new DynamoDBClient({}));
 const tablePrefix = requiredEnv("PDM_TABLE_PREFIX");
-const ALGORITHM_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-const MAX_QUERY_ATTEMPTS = 8;
-
-async function queryWithRetry(command: QueryCommand) {
-  for (let attempt = 1; ; attempt++) {
-    try {
-      return await ddb.send(command);
-    } catch (error) {
-      if (!(error instanceof Error) || error.name !== "ThrottlingException" || attempt >= MAX_QUERY_ATTEMPTS) {
-        throw error;
-      }
-      const backoffMs = 50 * 2 ** attempt + Math.random() * 100;
-      await new Promise((resolve) => setTimeout(resolve, backoffMs));
-    }
-  }
-}
-
-function jsonResponse(statusCode: number, body: unknown) {
-  return { statusCode, headers: { "content-type": "application/json" }, body: JSON.stringify(body) };
+async function countRecords(algorithmId: string, atLeast: number | undefined) {
+  let count = 0;
+  let readCapacityUnits = 0;
+  let exclusiveStartKey: Record<string, unknown> | undefined;
+  do {
+    const page = await withThrottleRetry(() =>
+      ddb.send(
+        new QueryCommand({
+          TableName: `${tablePrefix}-${algorithmId}`,
+          KeyConditionExpression: "AlgorithmId = :a",
+          ExpressionAttributeValues: { ":a": algorithmId },
+          Select: "COUNT",
+          ExclusiveStartKey: exclusiveStartKey,
+          ReturnConsumedCapacity: "TOTAL",
+        }),
+      ),
+    );
+    count += page.Count ?? 0;
+    readCapacityUnits += page.ConsumedCapacity?.CapacityUnits ?? 0;
+    if (atLeast !== undefined && count >= atLeast) break;
+    exclusiveStartKey = page.LastEvaluatedKey as Record<string, unknown> | undefined;
+  } while (exclusiveStartKey);
+  return { count, readCapacityUnits };
 }
 
 // Metadata-only count used by execution-service's size check. When `size` is set the count may stop early and
@@ -36,7 +43,7 @@ export const handler: APIGatewayProxyHandlerV2 = async (event) => {
   if (!algorithmId) {
     return jsonResponse(400, { error: "missing algorithmId" });
   }
-  if (!ALGORITHM_ID.test(algorithmId)) {
+  if (!isAlgorithmId(algorithmId)) {
     return jsonResponse(400, { error: "invalid algorithmId" });
   }
 
@@ -51,27 +58,12 @@ export const handler: APIGatewayProxyHandlerV2 = async (event) => {
   }
 
   const runId = event.headers["x-run-id"] ?? "";
-  let count = 0;
-  let readCapacityUnits = 0;
-  let exclusiveStartKey: Record<string, unknown> | undefined;
-  do {
-    const page = await queryWithRetry(
-      new QueryCommand({
-        TableName: `${tablePrefix}-${algorithmId}`,
-        KeyConditionExpression: "AlgorithmId = :a",
-        ExpressionAttributeValues: { ":a": algorithmId },
-        Select: "COUNT",
-        ExclusiveStartKey: exclusiveStartKey,
-        ReturnConsumedCapacity: "TOTAL",
-      }),
-    );
-    count += page.Count ?? 0;
-    readCapacityUnits += page.ConsumedCapacity?.CapacityUnits ?? 0;
-    if (atLeast !== undefined && count >= atLeast) break;
-    exclusiveStartKey = page.LastEvaluatedKey as Record<string, unknown> | undefined;
-  } while (exclusiveStartKey);
+  const counted = await ifTableExists(countRecords(algorithmId, atLeast));
+  if (!counted) {
+    return jsonResponse(404, { error: "algorithm not found" });
+  }
 
-  await costEvent(algorithmId, runId, CostPhase.Execution, "dynamodb", "read-capacity", readCapacityUnits);
+  await costEvent(algorithmId, runId, CostPhase.Execution, "dynamodb", "read-capacity", counted.readCapacityUnits);
   await recordRequest(algorithmId, runId, CostPhase.Execution, startedAt);
-  return jsonResponse(200, { algorithmId, count });
+  return jsonResponse(200, { algorithmId, count: counted.count });
 };

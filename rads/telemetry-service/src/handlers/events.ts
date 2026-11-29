@@ -1,15 +1,12 @@
 import { SendMessageCommand, SQSClient } from "@aws-sdk/client-sqs";
 import { requiredEnv } from "@srads/common/env";
+import { jsonResponse } from "@srads/common/http";
 import type { APIGatewayProxyHandlerV2 } from "aws-lambda";
 import { parseIngestBody } from "../lib/ingest.js";
 import { runEventExists } from "../lib/lookup.js";
 
 const sqs = new SQSClient({});
 const queueUrl = requiredEnv("EVENT_QUEUE_URL");
-
-function jsonResponse(statusCode: number, body: unknown) {
-  return { statusCode, headers: { "content-type": "application/json" }, body: JSON.stringify(body) };
-}
 
 export const handler: APIGatewayProxyHandlerV2 = async (event) => {
   let body: unknown;

@@ -3,6 +3,7 @@ import { DecryptCommand, KMSClient } from "@aws-sdk/client-kms";
 import { DynamoDBDocumentClient, GetCommand } from "@aws-sdk/lib-dynamodb";
 import { CostPhase, costEvent, recordRequest } from "@srads/common/cost";
 import { requiredEnv } from "@srads/common/env";
+import { jsonResponse } from "@srads/common/http";
 import type { APIGatewayProxyHandlerV2 } from "aws-lambda";
 import { verifyAccessToken } from "../lib/jwt.js";
 
@@ -16,10 +17,6 @@ const MAX_ATTESTATION_BYTES = 64 * 1024;
 
 interface AlgorithmRecord {
   KmsKeyArn?: string;
-}
-
-function jsonResponse(statusCode: number, body: unknown) {
-  return { statusCode, headers: { "content-type": "application/json" }, body: JSON.stringify(body) };
 }
 
 function bearerToken(event: Parameters<APIGatewayProxyHandlerV2>[0]): string | undefined {

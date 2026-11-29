@@ -1,6 +1,7 @@
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import { BatchWriteCommand, DynamoDBDocumentClient } from "@aws-sdk/lib-dynamodb";
 import { requiredEnv } from "@srads/common/env";
+import { jsonResponse } from "@srads/common/http";
 import type { APIGatewayProxyHandlerV2 } from "aws-lambda";
 import { retryAsync } from "ts-retry";
 import { requireEnclaveToken } from "../lib/auth.js";
@@ -13,10 +14,6 @@ const table = requiredEnv("SUBJECT_ACCESS_TABLE");
 // DynamoDB BatchWriteItem accepts at most 25 items per request, so oversized batches are chunked.
 const CHUNK = 25;
 const MAX_TRY = 4;
-
-function jsonResponse(statusCode: number, body: unknown) {
-  return { statusCode, headers: { "content-type": "application/json" }, body: JSON.stringify(body) };
-}
 
 function chunk<T>(rows: T[], size: number): T[][] {
   const out: T[][] = [];

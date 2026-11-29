@@ -32,17 +32,10 @@ function messageId(record: SQSRecord): { algorithmId: string; runId: string } | 
 // Consumes executor run-result messages off RunResultsQueue and persists them to the RunResults table,
 // where execution-service's GET /run/{runId} reads them back. The batch's records are handled concurrently.
 async function persist(record: SQSRecord): Promise<void> {
-  let message: RunResultMessage;
-  try {
-    message = JSON.parse(record.body) as RunResultMessage;
-  } catch {
-    // A malformed message shouldn't poison the batch and block good ones - skip it, let it age to the DLQ.
-    console.error("skipping message with unparsable body", record.messageId);
-    return;
-  }
+  // Malformed messages throw so SQS redelivers them up to maxReceiveCount, then moves them to the DLQ.
+  const message: RunResultMessage = JSON.parse(record.body);
   if (typeof message.runId !== "string") {
-    console.error("skipping message with missing/invalid runId", record.messageId);
-    return;
+    throw new Error(`run-result message ${record.messageId} has a missing or invalid runId`);
   }
 
   const item = {

@@ -32,11 +32,10 @@ function messageId(record: SQSRecord): { algorithmId: string; runId: string } | 
 // Consumes enclave run-result messages off RunResultsQueue and persists them to the RunResults table,
 // where execution-service's GET /run/{runId} reads them back. The batch's records are handled concurrently.
 async function persist(record: SQSRecord): Promise<void> {
+  // Malformed messages throw so SQS redelivers them up to maxReceiveCount, then moves them to the DLQ.
   const message: RunResultMessage = JSON.parse(record.body);
-  // A malformed message shouldn't poison the batch and block good ones - skip it, let it age to the DLQ.
   if (typeof message.runId !== "string") {
-    console.error("skipping message with missing/invalid runId", record.messageId);
-    return;
+    throw new Error(`run-result message ${record.messageId} has a missing or invalid runId`);
   }
 
   const item = {

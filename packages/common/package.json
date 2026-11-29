@@ -19,6 +19,26 @@
     "./jwt": {
       "types": "./src/jwt.ts",
       "import": "./src/jwt.ts"
+    },
+    "./csv": {
+      "types": "./src/csv.ts",
+      "import": "./src/csv.ts"
+    },
+    "./cursor": {
+      "types": "./src/cursor.ts",
+      "import": "./src/cursor.ts"
+    },
+    "./dynamo": {
+      "types": "./src/dynamo.ts",
+      "import": "./src/dynamo.ts"
+    },
+    "./http": {
+      "types": "./src/http.ts",
+      "import": "./src/http.ts"
+    },
+    "./ids": {
+      "types": "./src/ids.ts",
+      "import": "./src/ids.ts"
     }
   },
   "scripts": {
@@ -32,6 +52,7 @@
     "typescript": "^5.7.0"
   },
   "dependencies": {
+    "csv-stringify": "^6.8.3",
     "jose": "^6.2.10"
   }
 }
