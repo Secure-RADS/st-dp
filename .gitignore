@@ -16,6 +16,7 @@ __pycache__/
 !/.aws/credentials.example
 !/.aws/config.example
 /.env
+/.env.tmp
 !/.env.example
 /.ssh/*
 !/.ssh/README.md
@@ -24,3 +25,9 @@ __pycache__/
 .opencode/
 
 secure/pdm-service/tls/
+
+# CSV exports written by make logs-csv* and cost-csv*
+/run-*.csv
+/algo-*.csv
+/logs-all.csv
+/cost-*.csv
