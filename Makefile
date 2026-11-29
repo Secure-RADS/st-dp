@@ -1,7 +1,7 @@
 include mk/env.mk
 
 .PHONY: env up down status secure-rads rads logs csav-key csav-deploy csav-destroy csav-status csav-up csav-down csav-ssh \
-	benchmark benchmark-report benchmark-seed benchmark-run
+	benchmark benchmark-report benchmark-seed benchmark-run benchmark-dashboard benchmark-dashboard-down
 
 env:
 	scripts/derive-env.sh
@@ -34,6 +34,12 @@ benchmark-seed:
 
 benchmark-run:
 	$(MAKE) -C benchmark run
+
+benchmark-dashboard:
+	$(MAKE) -C benchmark dashboard-up
+
+benchmark-dashboard-down:
+	$(MAKE) -C benchmark dashboard-down
 
 logs:
 	@set -u; \

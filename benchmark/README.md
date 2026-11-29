@@ -110,6 +110,21 @@ make report    # both
 
 To export one sweep only, move other `results/raw/sweep-*.json` files aside first. Drop or re-run failed reps (`error` in raw JSON, or PDM 500s) before treating the CSV as final.
 
+### Dashboard (Grafana)
+
+`make dashboard-up` starts a local Grafana + Postgres stack with Docker Compose, loads `results/phase-timings.csv`, and provisions the "SCE Benchmark" dashboard at <http://127.0.0.1:3001/d/bench/sce-benchmark>. Panels cover average total time and cost by size (rads vs secure-rads), the secure-rads phase breakdown stacked by phase, and a runs table.
+
+```sh
+make report         # refresh phase-timings.csv first
+make dashboard-up
+make dashboard-load # after another sweep, reload the rows
+make dashboard-down # stop and remove the containers
+```
+
+The stack binds Grafana to loopback and uses anonymous-admin for local use; do not expose it publicly without authentication in front. It reads only timings and list-price cost estimates, not records or PII. To deploy it, point Grafana at a Postgres populated by `src/grafana_load.py` (or a CloudWatch datasource) and put it behind the usual ALB/CloudFront.
+
+![SCE benchmark dashboard](../docs/images/benchmark-grafana.png)
+
 ### Event boundaries
 
 The event contract follows [RADS](../docs/e2e-rads.txt) and [Secure-RADS](../docs/e2e-secure-rads.txt).

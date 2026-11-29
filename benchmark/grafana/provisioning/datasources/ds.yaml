@@ -1,0 +1,19 @@
+apiVersion: 1
+
+datasources:
+  - name: Benchmark PG
+    type: postgres
+    uid: bench-pg
+    access: proxy
+    url: db:5432
+    user: bench
+    database: bench
+    isDefault: true
+    editable: true
+    secureJsonData:
+      password: bench
+    jsonData:
+      sslmode: disable
+      postgresVersion: 1600
+      maxOpenConns: 10
+      maxIdleConns: 5
