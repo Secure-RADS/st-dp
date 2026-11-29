@@ -2,6 +2,7 @@
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "sce-benchmark",
   "compatibility_date": "2026-11-29",
+  "routes": [{ "pattern": "benchmark.secure-rads.org", "custom_domain": true }],
   "assets": {
     "directory": "./results/site"
   }

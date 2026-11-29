@@ -133,7 +133,7 @@ make site          # render the Grafana dashboard -> results/site/index.html
 make site-deploy   # npx wrangler deploy
 ```
 
-`make report` (and so `make all`) runs `site-deploy` after `export`, so every benchmark run republishes the page. Deploy requires `CLOUDFLARE_ACCOUNT_ID` in the root `.env`; the existing `CLOUDFLARE_API_TOKEN` (global key) is used for auth, or set `CLOUDFLARE_API_KEY`. The Worker name and asset directory live in `wrangler.jsonc`. It is published at <https://sce-benchmark.secure-rads-research-site.workers.dev>. Grafana stays local; the static page is the deployed artifact.
+`make report` (and so `make all`) runs `site-deploy` after `export`, so every benchmark run republishes the page. Deploy requires `CLOUDFLARE_ACCOUNT_ID` in the root `.env`; the existing `CLOUDFLARE_API_TOKEN` (global key) is used for auth, or set `CLOUDFLARE_API_KEY`. The Worker name and asset directory live in `wrangler.jsonc`. It is published at <https://benchmark.secure-rads.org> (Worker custom domain, set in `wrangler.jsonc`). Grafana stays local; the static page is the deployed artifact.
 
 ### Event boundaries
 
