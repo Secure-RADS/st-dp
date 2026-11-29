@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import base64
 import html
+import json
 import os
 import sys
 import urllib.request
@@ -17,66 +18,76 @@ OUT_DIR = RESULTS_DIR / "site"
 OUT_FILE = OUT_DIR / "index.html"
 HTTP_OK = 200
 
-PANELS = [
-    (1, "Scaling: total execution time by dataset size", 1400, 700, False),
-    (2, "Cost: total execution cost by dataset size", 1400, 700, False),
-    (3, "CE (baseline) phase breakdown", 1600, 800, True),
-    (4, "SCE (enclave) phase breakdown", 1600, 800, True),
-    (5, "Selected sizes phase breakdown (10K/80K/150K)", 1400, 700, False),
-    (6, "Cost by AWS service", 1400, 700, False),
-    (7, "Runs", 1600, 2000, True),
-]
+GRID_COLS = 24
+COL_PX = 80
+ROW_PX = 36
+SCALE = 2
+TABLE_HEIGHT_PX = 1100
 
 STYLE = """
-:root {
-  color-scheme: dark;
-  --bg:#0e1013; --panel:#181b1f; --border:#2a2f36;
-  --text:#e6e6e6; --muted:#9aa4ad;
+:root { color-scheme: dark; --bg:#111217; --panel:#181b1f; --border:#2c3235;
+  --text:#ccccdc; --muted:#8e8e9e;
 }
 * { box-sizing: border-box; }
 body {
   margin:0; background:var(--bg); color:var(--text);
-  font:14px/1.5 system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+  font:14px/1.5 Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
 }
-header { padding:24px 32px; border-bottom:1px solid var(--border); }
-h1 { margin:0 0 4px; font-size:22px; font-weight:600; }
-.meta { color:var(--muted); font-size:13px; }
-.grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(560px, 1fr)); gap:16px; padding:24px 32px; }
-.card { background:var(--panel); border:1px solid var(--border); border-radius:8px; padding:14px; }
-.wide { grid-column:1 / -1; }
-figure { margin:0; }
-figcaption { color:var(--muted); font-size:13px; margin-bottom:10px; }
-img { width:100%; height:auto; display:block; border-radius:4px; }
+header {
+  padding:16px 24px; border-bottom:1px solid var(--border);
+  display:flex; flex-wrap:wrap; gap:8px 16px; align-items:baseline;
+}
+h1 { margin:0; font-size:18px; font-weight:500; }
+.meta { color:var(--muted); font-size:12px; }
+.grid {
+  display:grid; grid-template-columns:repeat(24, 1fr); gap:8px;
+  padding:16px 24px; max-width:1960px; margin:0 auto;
+}
+.panel { background:var(--panel); border:1px solid var(--border); border-radius:2px; overflow:hidden; }
+.panel img { width:100%; height:auto; display:block; }
+@media (max-width: 900px) {
+  .grid { grid-template-columns:1fr; padding:16px; }
+  .panel { grid-column:1 / -1 !important; grid-row:auto !important; }
+}
 """
 
 
-def render_url(panel_id: int, width: int, height: int) -> str:
-    query = f"orgId=1&panelId={panel_id}&width={width}&height={height}&from=now-24h&to=now&kiosk&theme=dark"
-    return f"{BASE_URL}/render/d-solo/{DASHBOARD}?{query}"
-
-
-def fetch_png(panel_id: int, width: int, height: int) -> bytes:
-    url = render_url(panel_id, width, height)
-    with urllib.request.urlopen(url, timeout=120) as response:
+def get(path: str) -> bytes:
+    with urllib.request.urlopen(f"{BASE_URL}{path}", timeout=120) as response:
         if response.status != HTTP_OK:
-            msg = f"render failed for panel {panel_id}: HTTP {response.status}"
+            msg = f"GET {path}: HTTP {response.status}"
             raise RuntimeError(msg)
         return response.read()
 
 
-def card(panel_id: int, caption: str, width: int, height: int, *, wide: bool) -> str:
-    encoded = base64.b64encode(fetch_png(panel_id, width, height)).decode()
-    css = "card wide" if wide else "card"
+def panels() -> list[dict]:
+    uid = DASHBOARD.split("/")[0]
+    dashboard = json.loads(get(f"/api/dashboards/uid/{uid}"))["dashboard"]
+    found = [p for p in dashboard["panels"] if p.get("type") != "row"]
+    return sorted(found, key=lambda p: (p["gridPos"]["y"], p["gridPos"]["x"]))
+
+
+def panel_html(panel: dict) -> str:
+    pos = panel["gridPos"]
+    width, height = pos["w"] * COL_PX, pos["h"] * ROW_PX
+    if panel.get("type") == "table":
+        height = max(height, TABLE_HEIGHT_PX)
+    query = (
+        f"orgId=1&panelId={panel['id']}&width={width}&height={height}&scale={SCALE}"
+        "&from=now-24h&to=now&theme=dark&tz=UTC"
+    )
+    encoded = base64.b64encode(get(f"/render/d-solo/{DASHBOARD}?{query}")).decode()
+    title = html.escape(panel.get("title", ""))
+    placement = f"grid-column:{pos['x'] + 1} / span {pos['w']}"
     return (
-        f'<section class="{css}"><figure>'
-        f"<figcaption>{html.escape(caption)}</figcaption>"
-        f'<img alt="{html.escape(caption)}" src="data:image/png;base64,{encoded}">'
-        f"</figure></section>"
+        f'<section class="panel" style="{placement}">'
+        f'<img alt="{title}" width="{width}" height="{height}" src="data:image/png;base64,{encoded}">'
+        "</section>"
     )
 
 
 def build() -> str:
-    cards = [card(pid, caption, width, height, wide=wide) for pid, caption, width, height, wide in PANELS]
+    body = "".join(panel_html(p) for p in panels())
     generated = datetime.now(UTC).strftime("%Y-%m-%d %H:%M UTC")
     return f"""<!doctype html>
 <html lang="en">
@@ -89,9 +100,9 @@ def build() -> str:
 <body>
 <header>
 <h1>SCE Benchmark</h1>
-<div class="meta">rads vs secure-rads, rendered from Grafana, generated {generated}</div>
+<span class="meta">rads vs secure-rads, rendered from Grafana, generated {generated}</span>
 </header>
-<div class="grid">{"".join(cards)}</div>
+<div class="grid">{body}</div>
 </body>
 </html>
 """
