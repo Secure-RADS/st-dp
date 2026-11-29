@@ -29,7 +29,7 @@ for (const name of resolveSeedNames()) {
   const inflight: Promise<void>[] = [];
 
   const enqueue = async (chunk: Record<string, unknown>[][]) => {
-    const written = await writeAll(client, table, meta.name, chunk);
+    const written = await writeAll(client, table, chunk);
     progress.written += written;
     console.log(`${meta.name}: ${progress.written}/${progress.total ?? "?"}`);
   };

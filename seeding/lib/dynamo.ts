@@ -26,7 +26,6 @@ export function documentClient(region: string): DynamoDBDocumentClient {
 export async function writeAll(
   client: DynamoDBDocumentClient,
   table: string,
-  _name: string,
   batches: Record<string, unknown>[][],
 ): Promise<number> {
   const counts = await pMap(
