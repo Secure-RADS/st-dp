@@ -56,6 +56,10 @@ export function buildVerifierJwksVerifier(
       return parsed as JsonWebKeySet;
     })();
     jwksCache = fetched;
+    // A cached rejection would 401 every request for the life of a warm instance; drop it so the next call refetches.
+    fetched.catch(() => {
+      if (jwksCache === fetched) jwksCache = undefined;
+    });
     return fetched;
   }
 
