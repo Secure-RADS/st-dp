@@ -19,7 +19,7 @@ A webhook run delivers this body to the DC:
 { "runId": "...", "algorithmId": "...", "payload": "<base64>", "signature": "<base64 DER>" }
 ```
 
-`payload` decodes to the signed JSON `{runId, algorithmId, status, output, diag?}`. The signature is ECDSA P-384 over SHA-256 of `sce-result-v1\n` followed by the exact payload bytes.
+`payload` decodes to the signed JSON `{runId, algorithmId, status, output}`. The signature is ECDSA P-384 over SHA-256 of `sce-result-v1\n` followed by the exact payload bytes.
 
 To verify:
 

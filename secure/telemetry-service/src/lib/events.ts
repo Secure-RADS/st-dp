@@ -15,7 +15,13 @@ export const ENCLAVE_EVENTS = [
 
 // Host-reported events. The EC2 host posts them directly without a token, so they carry origin=host
 // instead of being presented as enclave claims.
-export const HOST_EVENTS = ["executor-ready", "artifact-retrieved", "enclave-launched", "executor-finished"] as const;
+export const HOST_EVENTS = [
+  "executor-ready",
+  "artifact-retrieved",
+  "enclave-launched",
+  "enclave-launch-failed",
+  "executor-finished",
+] as const;
 
 // Control-plane producers: registry-service, execution-service, and result-consumer.
 export const INTERNAL_EVENTS = [

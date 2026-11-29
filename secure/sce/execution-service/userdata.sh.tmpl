@@ -6,7 +6,7 @@ exec > >(tee /var/log/execution-service-run.log) 2>&1
 # auth=none, origin=host. The enclave owns the post-attestation and terminal events.
 emit_event() {
   curl -sS --max-time 5 -X POST "https://{{.TelemetryHost}}/events" -H 'content-type: application/json' \
-    -d "{\"algorithmId\":\"{{.AlgorithmId}}\",\"runId\":\"{{.RunId}}\",\"event\":\"$1\",\"timestamp\":\"$(date -u +%Y-%m-%dT%H:%M:%S.%NZ)\",\"origin\":\"host\"}" >/dev/null || true
+    -d "{\"algorithmId\":\"{{.AlgorithmId}}\",\"runId\":\"{{.RunId}}\",\"event\":\"$1\",\"timestamp\":\"$(date -u +%Y-%m-%dT%H:%M:%S.%NZ)\",\"origin\":\"host\",\"detail\":${2:-null}}" >/dev/null || true
 }
 
 # Cost metering reports selected AWS operations, keyed by (AlgorithmId, runId). Best-effort.
@@ -50,8 +50,8 @@ emit_cost s3 get 1
 # Checkpoint: the algorithm artifact (EIF) is now on the host, before the enclave is launched.
 emit_event artifact-retrieved
 
-# Serve this run's id, record limit, instance id, region, and queue URL to the enclave on port 5001 - the
-# enclave takes no user-data, so it has no other way to learn them (the EIF carries per-algorithm config).
+# Serve this run's id, record limit, and webhook URL to the enclave on port 5001 - the enclave takes no
+# user-data, so it has no other way to learn them (the EIF carries per-algorithm config).
 python3 - > /dev/null <<'PYEOF' &
 import json, socket
 s = socket.socket(socket.AF_VSOCK, socket.SOCK_STREAM)
@@ -61,7 +61,7 @@ s.listen(5)
 body = json.dumps({
     "runId": "{{.RunId}}",
     "size": {{.Size}},
-    "webhookUrl": "{{.WebhookURL}}",
+    "webhookUrl": {{.WebhookURL}},
 }).encode()
 while True:
     conn, _ = s.accept()
@@ -99,14 +99,18 @@ for attempt in 1 2 3 4 5; do
   sleep 5
 done
 
-if [ "$launched" = true ]; then
-  emit_event enclave-launched
-  while true; do
-    ENCLAVE_COUNT=$(nitro-cli describe-enclaves | python3 -c 'import json, sys; print(sum(e.get("EnclaveCID") == 16 for e in json.load(sys.stdin)))') || exit 1
-    [ "$ENCLAVE_COUNT" -eq 0 ] && break
-    sleep 1
-  done
-else
+if [ "$launched" = false ]; then
   kill "$RUNINFO_LISTENER_PID" 2>/dev/null || true
+  emit_event enclave-launch-failed "$(tail -c 4096 /tmp/run-enclave.log | python3 -c 'import json, sys; print(json.dumps({"runEnclave": sys.stdin.read()}))')"
   exit 1
 fi
+
+emit_event enclave-launched
+# A single empty describe-enclaves can be transient right after launch; require several in a row.
+ENCLAVE_GONE_POLLS=5
+gone=0
+while [ "$gone" -lt "$ENCLAVE_GONE_POLLS" ]; do
+  ENCLAVE_COUNT=$(nitro-cli describe-enclaves | python3 -c 'import json, sys; print(sum(e.get("EnclaveCID") == 16 for e in json.load(sys.stdin)))') || exit 1
+  if [ "$ENCLAVE_COUNT" -eq 0 ]; then gone=$((gone + 1)); else gone=0; fi
+  sleep 1
+done

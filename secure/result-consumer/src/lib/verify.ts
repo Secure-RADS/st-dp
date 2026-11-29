@@ -14,7 +14,6 @@ export interface VerifiedResult {
   algorithmId: string;
   status: string;
   output: string;
-  diag: unknown;
 }
 
 interface ResultPayload {
@@ -22,7 +21,6 @@ interface ResultPayload {
   algorithmId: string;
   status: string;
   output: string;
-  diag?: unknown;
 }
 
 function isResultPayload(value: unknown): value is ResultPayload {
@@ -74,6 +72,5 @@ export function verifySignedResult(
     algorithmId: payload.algorithmId,
     status: payload.status,
     output: payload.output,
-    diag: payload.diag ?? null,
   };
 }

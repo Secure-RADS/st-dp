@@ -17,7 +17,6 @@ type resultPayload struct {
 	AlgorithmID string `json:"algorithmId"`
 	Status      string `json:"status"`
 	Output      string `json:"output"`
-	Diag        any    `json:"diag,omitempty"`
 }
 
 type signedResult struct {
@@ -44,8 +43,7 @@ func getResultSigner() *ecdsa.PrivateKey {
 	return resultSigner.key
 }
 
-// sendResult signs the enclave-owned result fields and POSTs the envelope to the run's DC webhook. The DC
-// verifies the signature against the public key verifier-service recorded at attestation.
+// Verified against the public key verifier-service recorded at attestation.
 func sendResult(info runInfo, p resultPayload) error {
 	key := getResultSigner()
 	if key == nil {

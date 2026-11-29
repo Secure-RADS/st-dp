@@ -35,7 +35,6 @@ interface RunRequest {
 
 interface RunResult {
   AlgorithmId?: string;
-  Diag?: unknown;
   Output?: string;
   ReceivedAt?: string;
   RunId?: string;
@@ -43,10 +42,10 @@ interface RunResult {
 }
 
 const WEBHOOK_PROBE_TIMEOUT_MS = 5000;
+// The hostname is spliced into host shell and vsock-proxy config, so only plain DNS names are accepted.
+const DNS_HOSTNAME = /^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/;
 
-// Checks that the webhook host answers at all. Any HTTP status counts as reachable; only DNS/TLS/connection
-// failures reject. The control plane is making an attacker-influenced request here, so this is a known SSRF
-// surface accepted for now - see the webhook note in the README.
+// Known SSRF surface accepted for now; see the webhook note in the README.
 async function webhookReachable(url: string): Promise<boolean> {
   try {
     await fetch(url, {
@@ -64,7 +63,9 @@ function parseWebhookUrl(value: unknown): string | undefined {
   if (typeof value !== "string" || value.length === 0) return undefined;
   try {
     const url = new URL(value);
-    if (url.protocol !== "https:") return undefined;
+    if (url.protocol !== "https:" || url.username || url.password || !DNS_HOSTNAME.test(url.hostname)) {
+      return undefined;
+    }
     return url.toString();
   } catch {
     return undefined;
@@ -237,7 +238,6 @@ export const result: APIGatewayProxyHandlerV2 = async (event) => {
       algorithmId: item.AlgorithmId,
       status: item.Status,
       output: item.Output,
-      diag: item.Diag,
       receivedAt: item.ReceivedAt,
     });
   } catch (error) {

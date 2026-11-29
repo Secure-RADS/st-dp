@@ -16,9 +16,7 @@ function jsonResponse(statusCode: number, body: unknown) {
   return { statusCode, headers: { "content-type": "application/json" }, body: JSON.stringify(body) };
 }
 
-// Receives the enclave's signed result envelope over HTTPS, verifies it against the attested run key, and
-// persists the verified fields for GET /run/{runId}. A bad signature is rejected; a DynamoDB error is a 500
-// so the enclave's webhook retry can try again.
+// A DynamoDB failure returns 500 so the enclave's webhook retry tries again.
 export const handler: APIGatewayProxyHandlerV2 = async (event) => {
   const startedAt = process.hrtime.bigint();
   let message: SignedResultMessage;
@@ -45,7 +43,6 @@ export const handler: APIGatewayProxyHandlerV2 = async (event) => {
         AlgorithmId: result.algorithmId,
         Status: result.status,
         Output: result.output,
-        Diag: result.diag,
         ReceivedAt: new Date().toISOString(),
       },
       ReturnConsumedCapacity: "TOTAL",

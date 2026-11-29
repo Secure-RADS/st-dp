@@ -42,7 +42,7 @@ export function userData(values: UserDataValues): string {
     VerifierHost: values.verifierHost,
     WebhookAllowlist: `  - {address: "${webhook.hostname}", port: ${webhookPort}}`,
     WebhookProxy: `vsock-proxy 8006 "${webhook.hostname}" ${webhookPort} --config /etc/nitro_enclaves/vsock-proxy.yaml &`,
-    WebhookURL: values.webhookUrl,
+    WebhookURL: JSON.stringify(values.webhookUrl),
   };
 
   return Object.entries(replacements).reduce(
