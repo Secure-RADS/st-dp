@@ -62,6 +62,38 @@ make registry-logs                         # tail the CSAV registry service
 make sce-logs                              # tail the execution-service Lambda
 make portal-dev                            # run the secure transparency portal locally
 make portal-deploy                         # deploy the secure transparency portal
+make csav-key                              # create the csav-key EC2 key pair into .ssh/csav-key.pem
+make csav-deploy                           # deploy the secure-rads-csav CloudFormation stack
+make csav-up                               # start the CSAV instance
+make csav-down                             # stop the CSAV instance
+make csav-status                           # show the CSAV stack outputs
+make csav-ssh                              # SSH into the CSAV instance
+make csav-destroy                          # delete the CSAV stack
+make sce-destroy                           # remove the secure-rads execution-service stack
+```
+
+rads targets (no CSAV host; registry and execution are Lambdas, the PDM holds plaintext):
+
+```sh
+make rads                                  # alias for rads-all
+make rads-all                              # build, seed, and run all five samples
+make rads-build-all                        # build and register all samples
+make rads-seed                             # generate and seed all datasets as plaintext
+make rads-run-all                          # run all samples
+make rads-status                           # show the rads stack outputs
+make rads-portal-install                   # install the rads transparency portal deps
+make rads-portal-dev                       # run the rads transparency portal locally
+make rads-portal-infra                     # deploy its S3 bucket and CloudFront distribution
+make rads-portal-deploy                    # build, upload, and invalidate the rads portal
+make rads-portal-status                    # show its bucket, distribution, and domain
+```
+
+Single rads app (APP is a rads/samples/ dir). `rads-build` presigns an S3 PUT through `/upload`,
+uploads the tarball, then calls `/register`:
+
+```sh
+make rads-build APP=health-risk-python ALGORITHM_ID=662fa378-dc53-425d-9225-a187b11ea7dc
+make rads-run   ALGORITHM_ID=662fa378-dc53-425d-9225-a187b11ea7dc
 ```
 
 Single app (APP is a secure/samples/ dir, ALGORITHM_ID its fixed id):

@@ -67,7 +67,7 @@ cp .env.example .env
 chmod 600 .env
 ```
 
-Fill in `CLOUDFLARE_EMAIL`, `CLOUDFLARE_API_TOKEN`, and optionally `CLOUDFLARE_ZONE` if it is not `secure-rads.org`. Every Makefile and `scripts/*.sh` loads that file itself, from any subdirectory, and stops with a clear message when it is missing. `devbox shell` also exports it on entry, so an existing shell only needs re-sourcing after you edit the file.
+Fill in `CLOUDFLARE_EMAIL`, `CLOUDFLARE_API_TOKEN`, and optionally `CLOUDFLARE_ZONE` if it is not `secure-rads.org`. Every Makefile, `scripts/env.sh`, and `scripts/derive-env.sh` load that file themselves, from any subdirectory, and stop with a clear message when it is missing. `scripts/deploy.sh` is the exception: with no `.env` it creates one from `.env.example`, taking any value already set in the environment. `devbox shell` also exports it on entry, so an existing shell only needs re-sourcing after you edit the file.
 
 Values the deployment needs, all read from that file:
 
@@ -84,7 +84,7 @@ Values the deployment needs, all read from that file:
 | `VERIFIER_JWKS_URL`, `VERIFIER_JWKS_PUBKEY_SHA256` | Verifier key location and pin used by the PDM, KMS, and log services. |
 | `CLOUDFLARE_ZONE`, `CLOUDFLARE_EMAIL`, `CLOUDFLARE_API_TOKEN` | Cloudflare zone and credentials for the DNS helper. |
 
-Commands stop with the variable name when a required value is missing. `make env`, or `scripts/derive-env.sh` directly, fills the values that can be discovered from AWS: both AMIs from SSM, issued certificates from ACM, the TLS pins from the live endpoints, and the verifier key pin from a deployed PDM service. It only reads from AWS and patches those keys in `.env`.
+Commands stop with the variable name when a required value is missing. `make env`, or `scripts/derive-env.sh` directly, writes the values that can be discovered from AWS: both AMIs from SSM, issued certificates from ACM, the TLS pins from the live endpoints, and the verifier key pin from a deployed PDM service. It overwrites those keys on every run whenever AWS returns a value, so hand-set AMIs and pins do not survive it; a key is left alone only when the lookup returns nothing. It only reads from AWS. `scripts/deploy.sh` runs it on every deploy.
 
 The DNS helper creates DNS-only CNAME records:
 
@@ -117,10 +117,17 @@ Before deployment, prepare the selected region with:
   - `verifier.sr.secure-rads.org`
   - `verifier-attest.sr.secure-rads.org`
   - `pdm.sr.secure-rads.org`
+  - `pdm-mtls.sr.secure-rads.org`
   - `kms.sr.secure-rads.org`
   - `log.sr.secure-rads.org`
-  - `cost.r.secure-rads.org`
+  - `telemetry.sr.secure-rads.org`
   - `cost.sr.secure-rads.org`
+  - `log.r.secure-rads.org`
+  - `telemetry.r.secure-rads.org`
+  - `cost.r.secure-rads.org`
+  - `pdm.r.secure-rads.org`
+  - `registry.r.secure-rads.org`
+  - `execution.r.secure-rads.org`
 - DNS-only CNAME records in Cloudflare pointing each name to its API Gateway regional domain output after its service is created. The verifier uses mTLS, and secure-rads pins the verifier, PDM, KMS, and log API Gateway certificates; cost-service uses plain TLS and is not pinned.
 
 Create the verifier signing key before deploying the verifier service:
@@ -128,7 +135,7 @@ Create the verifier signing key before deploying the verifier service:
 ```sh
 openssl genpkey -algorithm ML-DSA-87 -out jwt-signing-key.pem
 aws ssm put-parameter \
-  --name /verifier-service/jwt-signing-key \
+  --name /secure-rads/verifier-service/jwt-signing-key \
   --type SecureString \
   --value file://jwt-signing-key.pem
 rm jwt-signing-key.pem
@@ -158,6 +165,8 @@ export KMS_CERT_ARN=<kms-acm-certificate-arn>
 export LOG_CERT_ARN=<log.sr-acm-certificate-arn>
 export TELEMETRY_CERT_ARN=<telemetry.sr-acm-certificate-arn>
 export SECURE_COST_CERT_ARN=<cost.sr-acm-certificate-arn>
+export RADS_LOG_CERT_ARN=<log.r-acm-certificate-arn>
+export RADS_TELEMETRY_CERT_ARN=<telemetry.r-acm-certificate-arn>
 export RADS_COST_CERT_ARN=<cost.r-acm-certificate-arn>
 ```
 
@@ -265,10 +274,10 @@ For the baseline tree, deploy its log, telemetry, and cost services with the `*.
 ```sh
 (cd rads/log-service && bun install && bunx serverless deploy \
   --param="region=$REGION" \
-  --param="domainName=log.r.secure-rads.org" --param="certificateArn=$LOG_CERT_ARN")
+  --param="domainName=log.r.secure-rads.org" --param="certificateArn=$RADS_LOG_CERT_ARN")
 (cd rads/telemetry-service && bun install && bunx serverless deploy \
   --param="region=$REGION" \
-  --param="domainName=telemetry.r.secure-rads.org" --param="certificateArn=$TELEMETRY_CERT_ARN")
+  --param="domainName=telemetry.r.secure-rads.org" --param="certificateArn=$RADS_TELEMETRY_CERT_ARN")
 (cd rads/cost-service && bun install && bunx serverless deploy \
   --param="region=$REGION" \
   --param="domainName=cost.r.secure-rads.org" \
@@ -322,15 +331,12 @@ make -C secure/csav/registry-service ship remote-up REGION="$REGION" \
   VERIFIER_HOST_PUBKEY_SHA256="$VERIFIER_ATTEST_PIN" \
   PDM_HOST=pdm.sr.secure-rads.org PDM_HOST_PUBKEY_SHA256="$PDM_PIN" \
   LOG_HOST=log.sr.secure-rads.org LOG_HOST_PUBKEY_SHA256="$LOG_PIN" \
+  TELEMETRY_HOST=telemetry.sr.secure-rads.org TELEMETRY_HOST_PUBKEY_SHA256="$TELEMETRY_PIN" \
   KMS_HOST=kms.sr.secure-rads.org KMS_HOST_PUBKEY_SHA256="$KMS_PIN" \
   COST_HOST=cost.sr.secure-rads.org
 ```
 
-Each algorithm's key policy names the stable kms-service execution role, not the per-deployment enclave-host role. Rebuild and reseed any algorithm built before this change so its policy names kms-service. Once `make secure-rads-run` succeeds through the Lambda API, remove the legacy persistent execution-service EC2 stack:
-
-```sh
-aws cloudformation delete-stack --stack-name execution-service --region "$REGION"
-```
+Each algorithm's key policy names the stable kms-service execution role, not the per-deployment enclave-host role. Rebuild and reseed any algorithm built before this change so its policy names kms-service.
 
 ## Credential hygiene
 

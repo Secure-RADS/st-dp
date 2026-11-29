@@ -77,13 +77,15 @@ so this is close to account admin. Run it in a dedicated account and treat it as
 ## Repository variables
 
 Non-secret configuration. Values left blank fall back to the root `.env` defaults, and regional
-certificates are looked up by hostname in ACM.
+certificates are looked up by hostname in ACM. `scripts/deploy.sh` then runs `scripts/derive-env.sh`,
+which overwrites the AMIs, portal certificates, TLS pins, and `VERIFIER_JWKS_PUBKEY_SHA256` whenever
+AWS returns a value, so variables set for those keys only apply when the lookup finds nothing.
 
 | Variable | Purpose |
 | --- | --- |
 | `AWS_REGION`, `AVAILABILITY_ZONE` | target region and AZ |
 | `AWS_DEPLOY_ROLE_ARN` | role assumed through OIDC |
-| `RADS_EXECUTOR_AMI_ID`, `SCE_ENCLAVE_AMI_ID` | arm64 AL2023 AMIs; derived from SSM when blank |
+| `RADS_EXECUTOR_AMI_ID`, `SCE_ENCLAVE_AMI_ID` | arm64 AL2023 AMIs; overwritten from SSM on every run |
 | `CERT_ARN_RADS`, `CERT_ARN_SECURE_RADS` | us-east-1 certificates for the two portals |
 | `TRANSPARENCY_DOMAIN_RADS`, `TRANSPARENCY_DOMAIN_SECURE_RADS` | portal hostnames |
 | `LOG_HOST_RADS`, `LOG_HOST_SECURE_RADS` | log-service hostnames |

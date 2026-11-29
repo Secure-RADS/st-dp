@@ -21,15 +21,18 @@ Input:
   a ← algorithm id
   n ← dataset size (# of records)
 1  runId ← NEW-ID()
-2  emit run-requested
-3  cost dynamodb:read-capacity          // execution-service: algorithm lookup
-4  key ← LOOKUP-S3(a) // S3 location of algorithm's TAR
-5  RUN-COUNT-CHECK(n)
-6  cost dynamodb:read-capacity          // execution-service Query on the PDM table
-7  RunInstances(userdata ← ⟨a, runId, n, key, launchEpoch⟩)
-8  emit executor-launched
-9  cost apigateway:request + lambda     // per control-plane request/poll (GET /run/{runId}?algorithmId=... too)
-10 return runId
+2  cost dynamodb:read-capacity          // execution-service: algorithm lookup
+3  key ← LOOKUP-S3(a) // S3 location of algorithm's TAR
+4  if a is unknown: return 404           // no run-requested event
+5  available ← PDM-COUNT(a, n)           // pdm-service /count over the public PDM URL, only when n is set
+6  cost dynamodb:read-capacity + apigateway:request + lambda // emitted by pdm-service count handler
+7  if n > available: return 400          // a count failure skips the check; the executor caps at n anyway
+8  emit run-requested
+9  RunInstances(userdata ← ⟨a, runId, n, key, launchEpoch⟩)
+10 emit executor-launched
+11 cost apigateway:request + lambda     // per control-plane request/poll (GET /run/{runId}?algorithmId=... too)
+12 return runId
+13 // on any error after step 1: emit launch-failed, return 500
 
 
 RADS-EXECUTOR(a, runId, n, key)
@@ -53,12 +56,13 @@ Input:
 13 write records to records.json
 14 emit records-stored-locally
 15 DOCKER-RUN(image, bind ← /data/records.json)
-16 emit compute-completed
-17 publish result to SQS
-18 cost sqs:send                        // message bytes
-19 emit executor-finished
-20 cost ec2:instance                    // captured before the cost POST and terminate request
-21 terminate instance
+16 if result.json is non-empty: POST subject IDs to log-service /subject-access   // DSAR trail, best-effort
+17 emit compute-completed
+18 publish result to SQS
+19 cost sqs:send                        // message bytes
+20 emit executor-finished
+21 cost ec2:instance                    // captured before the cost POST and terminate request
+22 terminate instance
 
 
 RADS-RESULT-CONSUMER(result)

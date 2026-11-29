@@ -27,15 +27,18 @@ Input:
   a ← algorithm id
   n ← dataset size (# of records)
 1  runId ← NEW-ID()
-2  emit run-requested
-3  cost dynamodb:read-capacity          // execution-service: algorithm lookup
-4  key ← LOOKUP-EIF(a) // S3 location of algorithm's EIF
-5  RUN-COUNT-CHECK(n)
-6  cost dynamodb:read-capacity          // execution-service Query on the PDM table
-7  RunInstances(Nitro parent, userdata ← ⟨a, runId, n, key, launchEpoch⟩)
-8  emit executor-launched
-9  cost apigateway:request + lambda     // per control-plane request/poll (GET /run/{runId}?algorithmId=... too)
-10 return runId
+2  cost dynamodb:read-capacity          // execution-service: algorithm lookup
+3  key ← LOOKUP-EIF(a) // S3 location of algorithm's EIF
+4  if a is unknown: return 404           // no run-requested event
+5  available ← PDM-COUNT(a, n)           // pdm-service /count over mTLS (pdm-mtls host), only when n is set
+6  cost dynamodb:read-capacity + apigateway:request + lambda // emitted by pdm-service count handler
+7  if n > available: return 400          // a count failure skips the check; the executor caps at n anyway
+8  emit run-requested
+9  RunInstances(Nitro parent, userdata ← ⟨a, runId, n, key, launchEpoch⟩)
+10 emit executor-launched
+11 cost apigateway:request + lambda     // per control-plane request/poll (GET /run/{runId}?algorithmId=... too)
+12 return runId
+13 // on any error after step 1: emit launch-failed, return 500
 
 
 SECURE-RADS-EXECUTOR(a, runId, n, key)
@@ -87,9 +90,10 @@ Input:
 20 wait for nsjail exit
 21 output ← read /data/result.json
 22 emit dc-app-completed               // on success, else run-failed
-23 STREAM output to parent              // vsock :5000
-24 emit output-sent
-25 // on failure: emit run-failed
+23 on success: POST subject IDs to log-service /subject-access   // DSAR trail, bearer token from attestation
+24 STREAM output to parent              // vsock :5000
+25 emit output-sent
+26 // on failure: emit run-failed
 
 
 

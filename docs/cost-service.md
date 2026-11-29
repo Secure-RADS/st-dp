@@ -50,8 +50,11 @@ rads (`csav/registry-service`, Lambdas):
 ### Execution phase (both trees)
 
 - execution-service `POST /run`: `apigateway:request`, `lambda:invocation`, `lambda:compute`,
-  `dynamodb:read-capacity` (algorithm lookup and record-count check; actual `ConsumedCapacity.CapacityUnits`).
+  `dynamodb:read-capacity` (algorithm lookup; actual `ConsumedCapacity.CapacityUnits`).
   It also stamps the launch epoch into the host user-data.
+- pdm-service `GET /count` (only when `POST /run` sets `size`; mTLS host in secure-rads, public PDM URL in rads):
+  `apigateway:request`, `lambda:invocation`, `lambda:compute`, `dynamodb:read-capacity` (each `Select: COUNT`
+  `Query` page, stopping once `size` is reached). Keyed by the run through the `x-run-id` header.
 - execution-service `GET /run/{runId}?algorithmId={algorithmId}` (each poll): `apigateway:request`, `lambda:invocation`,
   `lambda:compute`, `dynamodb:read-capacity`. `algorithmId` is required so pending-run polls can be attributed.
 - executor host (user-data, both trees): `s3:get` (artifact; rads also the host tools), `sqs:send` (result),
