@@ -11,7 +11,7 @@
     {
       "id": 1,
       "type": "barchart",
-      "title": "Avg total time by size (s)",
+      "title": "Scaling: avg total time by size (s)",
       "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
       "datasource": { "type": "postgres", "uid": "bench-pg" },
       "targets": [
@@ -20,7 +20,7 @@
           "datasource": { "type": "postgres", "uid": "bench-pg" },
           "format": "table",
           "rawQuery": true,
-          "rawSql": "SELECT 'size ' || dataset_size::text AS \"Size\", round(avg(total_s) FILTER (WHERE tree='rads')::numeric, 1) AS \"rads\", round(avg(total_s) FILTER (WHERE tree='secure-rads')::numeric, 1) AS \"secure-rads\" FROM runs GROUP BY dataset_size ORDER BY dataset_size"
+          "rawSql": "SELECT 'size ' || dataset_size::text AS \"Size\", round(avg(total_s) FILTER (WHERE tree='rads')::numeric, 1) AS \"CE (baseline)\", round(avg(total_s) FILTER (WHERE tree='secure-rads')::numeric, 1) AS \"SCE (enclave)\" FROM runs GROUP BY dataset_size ORDER BY dataset_size"
         }
       ],
       "options": {
@@ -39,7 +39,7 @@
     {
       "id": 2,
       "type": "barchart",
-      "title": "Avg total cost by size (USD)",
+      "title": "Cost: avg total cost by size (USD)",
       "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
       "datasource": { "type": "postgres", "uid": "bench-pg" },
       "targets": [
@@ -48,7 +48,7 @@
           "datasource": { "type": "postgres", "uid": "bench-pg" },
           "format": "table",
           "rawQuery": true,
-          "rawSql": "SELECT 'size ' || dataset_size::text AS \"Size\", avg(total_cost_usd) FILTER (WHERE tree='rads') AS \"rads\", avg(total_cost_usd) FILTER (WHERE tree='secure-rads') AS \"secure-rads\" FROM runs GROUP BY dataset_size ORDER BY dataset_size"
+          "rawSql": "SELECT 'size ' || dataset_size::text AS \"Size\", avg(total_cost_usd) FILTER (WHERE tree='rads') AS \"CE (baseline)\", avg(total_cost_usd) FILTER (WHERE tree='secure-rads') AS \"SCE (enclave)\" FROM runs GROUP BY dataset_size ORDER BY dataset_size"
         }
       ],
       "options": {
@@ -67,8 +67,8 @@
     {
       "id": 3,
       "type": "barchart",
-      "title": "secure-rads phase breakdown (avg s)",
-      "gridPos": { "h": 9, "w": 24, "x": 0, "y": 8 },
+      "title": "CE (baseline) phase breakdown (avg s)",
+      "gridPos": { "h": 9, "w": 12, "x": 0, "y": 8 },
       "datasource": { "type": "postgres", "uid": "bench-pg" },
       "targets": [
         {
@@ -76,7 +76,7 @@
           "datasource": { "type": "postgres", "uid": "bench-pg" },
           "format": "table",
           "rawQuery": true,
-          "rawSql": "SELECT 'size ' || dataset_size::text AS \"Size\", round(avg(host_provisioning_s)::numeric, 1) AS \"host\", round(avg(algorithm_retrieval_s)::numeric, 1) AS \"retrieval\", round(avg(enclave_boot_s)::numeric, 1) AS \"boot\", round(avg(sce_unit_s)::numeric, 1) AS \"unit\", round(avg(attestation_s)::numeric, 1) AS \"attest\", round(avg(data_retrieval_s)::numeric, 1) AS \"data\", round(avg(algorithm_processing_s)::numeric, 1) AS \"compute\", round(avg(result_delivery_s)::numeric, 1) AS \"delivery\" FROM runs WHERE tree='secure-rads' GROUP BY dataset_size ORDER BY dataset_size"
+          "rawSql": "SELECT 'size ' || dataset_size::text AS \"Size\", round(avg(host_provisioning_s)::numeric, 1) AS \"host provisioning\", round(avg(algorithm_retrieval_s)::numeric, 1) AS \"algorithm retrieval\", round(avg(data_retrieval_s)::numeric, 1) AS \"data retrieval\", round(avg(algorithm_processing_s)::numeric, 1) AS \"algorithm processing\", round(avg(result_delivery_s)::numeric, 1) AS \"result delivery\" FROM runs WHERE tree='rads' GROUP BY dataset_size ORDER BY dataset_size"
         }
       ],
       "options": {
@@ -94,9 +94,92 @@
     },
     {
       "id": 4,
+      "type": "barchart",
+      "title": "SCE (enclave) phase breakdown (avg s)",
+      "gridPos": { "h": 9, "w": 12, "x": 12, "y": 8 },
+      "datasource": { "type": "postgres", "uid": "bench-pg" },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "postgres", "uid": "bench-pg" },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT 'size ' || dataset_size::text AS \"Size\", round(avg(host_provisioning_s)::numeric, 1) AS \"host provisioning\", round(avg(algorithm_retrieval_s)::numeric, 1) AS \"algorithm retrieval\", round(avg(enclave_boot_s)::numeric, 1) AS \"enclave boot\", round(avg(sce_unit_s)::numeric, 1) AS \"sce unit\", round(avg(attestation_s)::numeric, 1) AS \"attestation\", round(avg(data_retrieval_s)::numeric, 1) AS \"data retrieval\", round(avg(algorithm_processing_s)::numeric, 1) AS \"algorithm processing\", round(avg(result_delivery_s)::numeric, 1) AS \"result delivery\" FROM runs WHERE tree='secure-rads' GROUP BY dataset_size ORDER BY dataset_size"
+        }
+      ],
+      "options": {
+        "orientation": "vertical",
+        "xField": "Size",
+        "stacking": "normal",
+        "legend": { "showLegend": true, "placement": "bottom" },
+        "tooltip": { "mode": "multi" },
+        "xTickLabelRotation": -45
+      },
+      "fieldConfig": {
+        "defaults": { "unit": "s", "custom": { "fillOpacity": 85, "lineWidth": 1 } },
+        "overrides": []
+      }
+    },
+    {
+      "id": 5,
+      "type": "barchart",
+      "title": "Selected sizes phase breakdown (10K/80K/150K, avg s)",
+      "gridPos": { "h": 9, "w": 12, "x": 0, "y": 17 },
+      "datasource": { "type": "postgres", "uid": "bench-pg" },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "postgres", "uid": "bench-pg" },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT (CASE WHEN tree='rads' THEN 'CE' ELSE 'SCE' END) || ' ' || dataset_size::text AS \"Run\", round(avg(host_provisioning_s)::numeric, 1) AS \"host provisioning\", round(avg(algorithm_retrieval_s)::numeric, 1) AS \"algorithm retrieval\", round(avg(COALESCE(enclave_boot_s,0))::numeric, 1) AS \"enclave boot\", round(avg(COALESCE(sce_unit_s,0))::numeric, 1) AS \"sce unit\", round(avg(COALESCE(attestation_s,0))::numeric, 1) AS \"attestation\", round(avg(data_retrieval_s)::numeric, 1) AS \"data retrieval\", round(avg(algorithm_processing_s)::numeric, 1) AS \"algorithm processing\", round(avg(result_delivery_s)::numeric, 1) AS \"result delivery\" FROM runs WHERE dataset_size IN (10000, 80000, 150000) GROUP BY tree, dataset_size ORDER BY dataset_size, tree"
+        }
+      ],
+      "options": {
+        "orientation": "vertical",
+        "xField": "Run",
+        "stacking": "normal",
+        "legend": { "showLegend": true, "placement": "bottom" },
+        "tooltip": { "mode": "multi" },
+        "xTickLabelRotation": -45
+      },
+      "fieldConfig": {
+        "defaults": { "unit": "s", "custom": { "fillOpacity": 85, "lineWidth": 1 } },
+        "overrides": []
+      }
+    },
+    {
+      "id": 6,
+      "type": "barchart",
+      "title": "Cost by AWS service (mean USD)",
+      "gridPos": { "h": 9, "w": 12, "x": 12, "y": 17 },
+      "datasource": { "type": "postgres", "uid": "bench-pg" },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "postgres", "uid": "bench-pg" },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT CASE WHEN tree='rads' THEN 'CE (baseline)' ELSE 'SCE (enclave)' END AS \"Tree\", avg(ec2_cost_usd) AS \"ec2\", avg(dynamodb_cost_usd) AS \"dynamodb\", avg(s3_cost_usd) AS \"s3\", avg(sqs_cost_usd) AS \"sqs\", avg(lambda_cost_usd) AS \"lambda\", avg(apigateway_cost_usd) AS \"apigateway\" FROM runs GROUP BY tree ORDER BY tree"
+        }
+      ],
+      "options": {
+        "orientation": "horizontal",
+        "xField": "Tree",
+        "stacking": "normal",
+        "legend": { "showLegend": true, "placement": "bottom" },
+        "tooltip": { "mode": "multi" }
+      },
+      "fieldConfig": {
+        "defaults": { "unit": "currencyUSD", "decimals": 8, "custom": { "fillOpacity": 85, "lineWidth": 1 } },
+        "overrides": []
+      }
+    },
+    {
+      "id": 7,
       "type": "table",
       "title": "Runs",
-      "gridPos": { "h": 10, "w": 24, "x": 0, "y": 17 },
+      "gridPos": { "h": 10, "w": 24, "x": 0, "y": 26 },
       "datasource": { "type": "postgres", "uid": "bench-pg" },
       "targets": [
         {

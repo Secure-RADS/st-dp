@@ -112,7 +112,7 @@ To export one sweep only, move other `results/raw/sweep-*.json` files aside firs
 
 ### Dashboard (Grafana)
 
-`make dashboard-up` starts a local Grafana + Postgres stack with Docker Compose, loads `results/phase-timings.csv`, and provisions the "SCE Benchmark" dashboard at <http://127.0.0.1:3001/d/bench/sce-benchmark>. Panels cover average total time and cost by size (rads vs secure-rads), the secure-rads phase breakdown stacked by phase, and a runs table.
+`make dashboard-up` starts a local Grafana + Postgres stack with Docker Compose, loads `results/phase-timings.csv`, and provisions the "SCE Benchmark" dashboard at <http://127.0.0.1:3001/d/bench/sce-benchmark>. The panels mirror the CSV figures: scaling (total time vs size), total cost vs size, the per-tree phase breakdown, the selected-size (10K/80K/150K) phase breakdown, cost by AWS service, and a runs table.
 
 ```sh
 make report         # refresh phase-timings.csv first
