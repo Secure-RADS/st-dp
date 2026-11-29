@@ -25,7 +25,7 @@ help:
 	@echo "  make export    # results/raw/ -> phase-timings.csv"
 	@echo "  make plot      # phase-timings.csv -> figures/ (alias: graph)"
 	@echo "  make report    # export + plot"
-	@echo "  make site      # static dashboard -> results/site/index.html"
+	@echo "  make site      # render the Grafana dashboard -> results/site/index.html"
 	@echo "  make site-deploy # publish results/site to Cloudflare Workers"
 	@echo "  make dashboard-up   # start Grafana + Postgres and load phase-timings.csv"
 	@echo "  make dashboard-load # reload phase-timings.csv into the running stack"
@@ -56,8 +56,8 @@ graph: plot
 report: export plot
 	@echo "wrote results/phase-timings.csv and results/figures/"
 
-site: plot
-	uv run python -m dashboard_site
+site: dashboard-up
+	uv run python -m grafana_site
 	@echo "site: results/site/index.html"
 
 site-deploy: site

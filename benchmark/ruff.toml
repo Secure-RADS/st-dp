@@ -102,6 +102,6 @@ convention = "google"
 "src/plot.py" = ["T201", "CPY001"]
 "src/export.py" = ["T201", "CPY001"]
 "src/grafana_load.py" = ["T201", "CPY001"]
-"src/dashboard_site.py" = ["T201", "CPY001"]
+"src/grafana_site.py" = ["T201", "CPY001"]
 "src/lib/*.py" = ["CPY001"]
 "src/paths.py" = ["CPY001"]
