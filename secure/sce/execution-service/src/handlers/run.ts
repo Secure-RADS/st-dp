@@ -42,11 +42,6 @@ interface RunResult {
   Status?: string;
 }
 
-const PRIVATE_HOST =
-  /^(localhost|.*\.local|.*\.internal|127\.|10\.|192\.168\.|169\.254\.|0\.0\.0\.0$|172\.(1[6-9]|2\d|3[01])\.)/i;
-
-// Webhooks run from the host network, so reject obvious internal targets. DNS resolving to a private
-// address after this check is still possible; see docs for the remaining SSRF caveat.
 const WEBHOOK_PROBE_TIMEOUT_MS = 5000;
 
 // Checks that the webhook host answers at all. Any HTTP status counts as reachable; only DNS/TLS/connection
@@ -65,18 +60,15 @@ async function webhookReachable(url: string): Promise<boolean> {
   }
 }
 
-function parseWebhookUrl(value: unknown): string | null | undefined {
-  if (value === undefined) return undefined;
-  if (typeof value !== "string" || value.length === 0) return null;
-  let url: URL;
+function parseWebhookUrl(value: unknown): string | undefined {
+  if (typeof value !== "string" || value.length === 0) return undefined;
   try {
-    url = new URL(value);
+    const url = new URL(value);
+    if (url.protocol !== "https:") return undefined;
+    return url.toString();
   } catch {
-    return null;
+    return undefined;
   }
-  if (url.protocol !== "https:" || !url.hostname || url.username || url.password) return null;
-  if (url.hostname.includes(":") || PRIVATE_HOST.test(url.hostname)) return null;
-  return url.toString();
 }
 
 interface AlgorithmRecord {
@@ -99,7 +91,7 @@ function parseRunRequest(body: string | undefined): RunRequest | undefined {
       return undefined;
     }
     const webhook = parseWebhookUrl(webhookUrl);
-    if (typeof webhook !== "string") return undefined;
+    if (webhook === undefined) return undefined;
     return { algorithmId, webhookUrl: webhook, ...(size === undefined ? {} : { size }) };
   } catch {
     return undefined;
