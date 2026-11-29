@@ -125,6 +125,18 @@ The stack binds Grafana to loopback and uses anonymous-admin for local use; do n
 
 ![SCE benchmark dashboard](../docs/images/benchmark-grafana.png)
 
+### Static site (Cloudflare Workers)
+
+`make site` writes a single self-contained `results/site/index.html` with every figure embedded and a runs table, no server or external assets. `make site-deploy` publishes that directory as a Cloudflare Worker with static assets.
+
+```sh
+make report
+make site          # -> results/site/index.html
+make site-deploy   # npx wrangler deploy
+```
+
+Deploy needs `CLOUDFLARE_ACCOUNT_ID` in the root `.env`; the existing `CLOUDFLARE_API_TOKEN` (global key) is used for auth, or set `CLOUDFLARE_API_KEY`. The Worker name and asset directory live in `wrangler.jsonc`. It is published at <https://sce-benchmark.secure-rads-research-site.workers.dev>. Re-run `make site-deploy` after a new sweep to update the page. Grafana stays local; the static page is the deployed artifact.
+
 ### Event boundaries
 
 The event contract follows [RADS](../docs/e2e-rads.txt) and [Secure-RADS](../docs/e2e-secure-rads.txt).

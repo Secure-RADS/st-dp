@@ -55,6 +55,8 @@ make secure-rads-run-all                   # run all samples
 make benchmark                             # Exp1/Exp2 size sweep (override REPS= TREES= …)
 make benchmark-report                      # export sweep CSV + figures
 make benchmark-dashboard                   # start the local Grafana dashboard
+make benchmark-site                        # generate the static dashboard
+make benchmark-site-deploy                 # publish it to Cloudflare Workers
 make logs                                  # tail the CSAV host and all Lambda logs
 make registry-logs                         # tail the CSAV registry service
 make sce-logs                              # tail the execution-service Lambda

@@ -14,7 +14,9 @@ SEED_FLAGS := $(TREE_FLAGS) --setup-only
 
 GRAFANA_COMPOSE := grafana/docker-compose.yml
 
-.PHONY: help seed run export plot graph report dashboard-up dashboard-load dashboard-down all
+WRANGLER ?= npx --yes wrangler@4
+
+.PHONY: help seed run export plot graph report site site-deploy dashboard-up dashboard-load dashboard-down all
 
 help:
 	@echo "benchmark targets:"
@@ -23,6 +25,8 @@ help:
 	@echo "  make export    # results/raw/ -> phase-timings.csv"
 	@echo "  make plot      # phase-timings.csv -> figures/ (alias: graph)"
 	@echo "  make report    # export + plot"
+	@echo "  make site      # static dashboard -> results/site/index.html"
+	@echo "  make site-deploy # publish results/site to Cloudflare Workers"
 	@echo "  make dashboard-up   # start Grafana + Postgres and load phase-timings.csv"
 	@echo "  make dashboard-load # reload phase-timings.csv into the running stack"
 	@echo "  make dashboard-down # stop and remove the dashboard containers"
@@ -52,12 +56,25 @@ graph: plot
 report: export plot
 	@echo "wrote results/phase-timings.csv and results/figures/"
 
+site: plot
+	uv run python -m dashboard_site
+	@echo "site: results/site/index.html"
+
+site-deploy: site
+	@if [ -n "$(CLOUDFLARE_API_KEY)" ]; then \
+		env -u CLOUDFLARE_API_TOKEN CLOUDFLARE_EMAIL="$(CLOUDFLARE_EMAIL)" CLOUDFLARE_API_KEY="$(CLOUDFLARE_API_KEY)" \
+			CLOUDFLARE_ACCOUNT_ID="$(CLOUDFLARE_ACCOUNT_ID)" $(WRANGLER) deploy --config wrangler.jsonc; \
+	else \
+		env -u CLOUDFLARE_API_TOKEN CLOUDFLARE_EMAIL="$(CLOUDFLARE_EMAIL)" CLOUDFLARE_API_KEY="$(CLOUDFLARE_API_TOKEN)" \
+			CLOUDFLARE_ACCOUNT_ID="$(CLOUDFLARE_ACCOUNT_ID)" $(WRANGLER) deploy --config wrangler.jsonc; \
+	fi
+
 dashboard-up:
 	docker compose -f $(GRAFANA_COMPOSE) up -d --wait
 	$(MAKE) dashboard-load
 
 dashboard-load:
-	bash -c 'set -o pipefail; uv run python -m grafana_load | docker compose -f $(GRAFANA_COMPOSE) exec -T db psql -U bench -d bench -v ON_ERROR_STOP=1 -q'
+	uv run python -m grafana_load
 	@echo "Grafana: http://127.0.0.1:3001/d/bench/sce-benchmark"
 
 dashboard-down:
