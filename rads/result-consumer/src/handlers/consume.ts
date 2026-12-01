@@ -3,45 +3,25 @@ import { DynamoDBDocumentClient, PutCommand } from "@aws-sdk/lib-dynamodb";
 import { CostPhase, costEvent, recordLambda } from "@srads/common/cost";
 import { requiredEnv } from "@srads/common/env";
 import { emitEvent } from "@srads/common/log";
+import { parseRunResultMessage } from "@srads/common/result";
 import type { SQSHandler, SQSRecord } from "aws-lambda";
 
 const ddb = DynamoDBDocumentClient.from(new DynamoDBClient({}));
 const table = requiredEnv("RUN_RESULTS_TABLE");
 
-interface RunResultMessage {
-  runId: string;
-  instanceId?: string;
-  algorithmId?: string;
-  status?: string;
-  output?: string;
-  diag?: unknown;
-}
-
 function messageId(record: SQSRecord): { algorithmId: string; runId: string } | undefined {
-  try {
-    const message = JSON.parse(record.body) as RunResultMessage;
-    if (typeof message.algorithmId === "string" && typeof message.runId === "string") {
-      return { algorithmId: message.algorithmId, runId: message.runId };
-    }
-  } catch {
-    return undefined;
-  }
-  return undefined;
+  const message = parseRunResultMessage(record.body);
+  if (!message?.algorithmId) return undefined;
+  return { algorithmId: message.algorithmId, runId: message.runId };
 }
 
 // Consumes executor run-result messages off RunResultsQueue and persists them to the RunResults table,
 // where execution-service's GET /run/{runId} reads them back. The batch's records are handled concurrently.
 async function persist(record: SQSRecord): Promise<void> {
-  let message: RunResultMessage;
-  try {
-    message = JSON.parse(record.body) as RunResultMessage;
-  } catch {
+  const message = parseRunResultMessage(record.body);
+  if (!message) {
     // A malformed message shouldn't poison the batch and block good ones - skip it, let it age to the DLQ.
-    console.error("skipping message with unparsable body", record.messageId);
-    return;
-  }
-  if (typeof message.runId !== "string") {
-    console.error("skipping message with missing/invalid runId", record.messageId);
+    console.error("skipping malformed message", record.messageId);
     return;
   }
 

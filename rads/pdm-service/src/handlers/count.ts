@@ -3,10 +3,12 @@ import { DynamoDBDocumentClient, QueryCommand } from "@aws-sdk/lib-dynamodb";
 import { CostPhase, costEvent, recordRequest } from "@srads/common/cost";
 import { requiredEnv } from "@srads/common/env";
 import type { APIGatewayProxyHandlerV2 } from "aws-lambda";
+import { z } from "zod";
 
 const ddb = DynamoDBDocumentClient.from(new DynamoDBClient({}));
 const tablePrefix = requiredEnv("PDM_TABLE_PREFIX");
-const ALGORITHM_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const algorithmIdSchema = z.uuid();
+const sizeSchema = z.string().trim().min(1).pipe(z.coerce.number<string>().int().positive());
 
 const MAX_QUERY_ATTEMPTS = 8;
 
@@ -36,18 +38,18 @@ export const handler: APIGatewayProxyHandlerV2 = async (event) => {
   if (!algorithmId) {
     return jsonResponse(400, { error: "missing algorithmId" });
   }
-  if (!ALGORITHM_ID.test(algorithmId)) {
+  if (!algorithmIdSchema.safeParse(algorithmId).success) {
     return jsonResponse(400, { error: "invalid algorithmId" });
   }
 
   const size = event.queryStringParameters?.size;
   let atLeast: number | undefined;
   if (size !== undefined) {
-    const parsed = Number(size);
-    if (!Number.isInteger(parsed) || parsed <= 0) {
+    const parsed = sizeSchema.safeParse(size);
+    if (!parsed.success) {
       return jsonResponse(400, { error: "invalid size" });
     }
-    atLeast = parsed;
+    atLeast = parsed.data;
   }
 
   const runId = event.headers["x-run-id"] ?? "";

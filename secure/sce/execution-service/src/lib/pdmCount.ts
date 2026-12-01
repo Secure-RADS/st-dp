@@ -1,5 +1,6 @@
 import { request as httpsRequest } from "node:https";
 import { GetParameterCommand, SSMClient } from "@aws-sdk/client-ssm";
+import { parsePdmCountJson } from "@srads/common/run";
 
 const ssm = new SSMClient({});
 const COUNT_TIMEOUT_MS = 5000;
@@ -72,9 +73,9 @@ export async function fetchAlgorithmRecordCount(
     req.end();
   });
 
-  const parsed = JSON.parse(body) as { count?: unknown };
-  if (typeof parsed.count !== "number") {
+  const count = parsePdmCountJson(body);
+  if (count === undefined) {
     throw new Error("PDM count response missing count");
   }
-  return parsed.count;
+  return count;
 }

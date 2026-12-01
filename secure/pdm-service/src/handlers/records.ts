@@ -1,13 +1,15 @@
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import { DynamoDBDocumentClient, QueryCommand } from "@aws-sdk/lib-dynamodb";
 import { CostPhase, costEvent, recordRequest } from "@srads/common/cost";
+import { decodeCursor, encodeCursor } from "@srads/common/cursor";
 import { requiredEnv } from "@srads/common/env";
 import type { APIGatewayProxyHandlerV2 } from "aws-lambda";
+import { z } from "zod";
 import { verifyAccessToken } from "../lib/jwt.js";
 
 const ddb = DynamoDBDocumentClient.from(new DynamoDBClient({}));
 const tablePrefix = requiredEnv("PDM_TABLE_PREFIX");
-const ALGORITHM_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const algorithmIdSchema = z.uuid();
 
 const PAGE_SIZE = 500;
 const MAX_QUERY_ATTEMPTS = 8;
@@ -30,16 +32,6 @@ function jsonResponse(statusCode: number, body: unknown) {
   return { statusCode, headers: { "content-type": "application/json" }, body: JSON.stringify(body) };
 }
 
-function decodeCursor(cursor: string): Record<string, unknown> | undefined {
-  try {
-    const parsed: unknown = JSON.parse(Buffer.from(cursor, "base64url").toString("utf8"));
-    if (typeof parsed !== "object" || parsed === null) return undefined;
-    return parsed as Record<string, unknown>;
-  } catch {
-    return undefined;
-  }
-}
-
 export const handler: APIGatewayProxyHandlerV2 = async (event) => {
   const startedAt = process.hrtime.bigint();
   const authorization = event.headers.authorization;
@@ -52,18 +44,15 @@ export const handler: APIGatewayProxyHandlerV2 = async (event) => {
   if (!validation) {
     return jsonResponse(401, { error: "invalid token" });
   }
-  if (!ALGORITHM_ID.test(validation.algorithmId)) {
+  if (!algorithmIdSchema.safeParse(validation.algorithmId).success) {
     return jsonResponse(401, { error: "invalid token" });
   }
   const runId = validation.runId;
 
-  let exclusiveStartKey: Record<string, unknown> | undefined;
   const cursor = event.queryStringParameters?.cursor;
-  if (cursor) {
-    exclusiveStartKey = decodeCursor(cursor);
-    if (!exclusiveStartKey) {
-      return jsonResponse(400, { error: "invalid cursor" });
-    }
+  const exclusiveStartKey = cursor ? decodeCursor(cursor) : undefined;
+  if (cursor && !exclusiveStartKey) {
+    return jsonResponse(400, { error: "invalid cursor" });
   }
 
   const result = await queryWithRetry(
@@ -90,9 +79,7 @@ export const handler: APIGatewayProxyHandlerV2 = async (event) => {
   const items = result.Items ?? [];
   const records = items.map((item) => ({ recordId: item.RecordId, data: item.Data }));
   const dataSubjectIds = items.map((item) => (typeof item.DataSubjectId === "string" ? item.DataSubjectId : ""));
-  const nextCursor = result.LastEvaluatedKey
-    ? Buffer.from(JSON.stringify(result.LastEvaluatedKey)).toString("base64url")
-    : null;
+  const nextCursor = result.LastEvaluatedKey ? encodeCursor(result.LastEvaluatedKey) : null;
 
   await recordRequest(validation.algorithmId, runId, CostPhase.Execution, startedAt);
   return jsonResponse(200, { algorithmId: validation.algorithmId, records, dataSubjectIds, nextCursor });

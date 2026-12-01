@@ -1,3 +1,5 @@
+import { parsePdmCountResponse } from "@srads/common/run";
+
 const COUNT_TIMEOUT_MS = 5000;
 
 // The count lives in PDM, not in this Lambda's DynamoDB permissions. `size` lets PDM stop early; the result
@@ -19,9 +21,9 @@ export async function fetchAlgorithmRecordCount(
   if (!response.ok) {
     throw new Error(`PDM count returned ${response.status}`);
   }
-  const body = (await response.json()) as { count?: unknown };
-  if (typeof body.count !== "number") {
+  const count = parsePdmCountResponse(await response.json());
+  if (count === undefined) {
     throw new Error("PDM count response missing count");
   }
-  return body.count;
+  return count;
 }

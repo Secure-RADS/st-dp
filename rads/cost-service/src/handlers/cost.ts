@@ -1,7 +1,7 @@
 import { SendMessageCommand, SQSClient } from "@aws-sdk/client-sqs";
+import { parseCostBody } from "@srads/common/cost";
 import { requiredEnv } from "@srads/common/env";
 import type { APIGatewayProxyHandlerV2 } from "aws-lambda";
-import { parseCostBody } from "../lib/ingest.js";
 
 const sqs = new SQSClient({});
 const queueUrl = requiredEnv("COST_QUEUE_URL");

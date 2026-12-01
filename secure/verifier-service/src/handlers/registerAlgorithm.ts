@@ -3,22 +3,17 @@ import { DynamoDBDocumentClient, PutCommand } from "@aws-sdk/lib-dynamodb";
 import { CostPhase, costEvent, recordRequest } from "@srads/common/cost";
 import { requiredEnv } from "@srads/common/env";
 import type { APIGatewayProxyHandlerV2 } from "aws-lambda";
+import { z } from "zod";
 
 const ddb = DynamoDBDocumentClient.from(new DynamoDBClient({}));
 const tableName = requiredEnv("ALGORITHM_PCR_TABLE");
 
-interface RegisterAlgorithmBody {
-  algorithmId: string;
-  pcr0: string;
-  pcr1: string;
-  pcr2: string;
-}
-
-function isRegisterAlgorithmBody(body: unknown): body is RegisterAlgorithmBody {
-  if (typeof body !== "object" || body === null) return false;
-  const b = body as Record<string, unknown>;
-  return ["algorithmId", "pcr0", "pcr1", "pcr2"].every((k) => typeof b[k] === "string");
-}
+const registerAlgorithmBodySchema = z.object({
+  algorithmId: z.string(),
+  pcr0: z.string(),
+  pcr1: z.string(),
+  pcr2: z.string(),
+});
 
 export const handler: APIGatewayProxyHandlerV2 = async (event) => {
   const startedAt = process.hrtime.bigint();
@@ -26,16 +21,18 @@ export const handler: APIGatewayProxyHandlerV2 = async (event) => {
     return { statusCode: 400, body: "missing request body" };
   }
 
-  let body: unknown;
+  let raw: unknown;
   try {
-    body = JSON.parse(event.body);
+    raw = JSON.parse(event.body);
   } catch {
     return { statusCode: 400, body: "invalid JSON" };
   }
 
-  if (!isRegisterAlgorithmBody(body)) {
+  const parsed = registerAlgorithmBodySchema.safeParse(raw);
+  if (!parsed.success) {
     return { statusCode: 400, body: "expected algorithmId, pcr0, pcr1, pcr2 as strings" };
   }
+  const body = parsed.data;
 
   const write = await ddb.send(
     new PutCommand({

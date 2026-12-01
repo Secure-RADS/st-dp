@@ -4,7 +4,7 @@ import { CostPhase, costEvent, recordRequest } from "@srads/common/cost";
 import { requiredEnv } from "@srads/common/env";
 import type { APIGatewayProxyHandlerV2 } from "aws-lambda";
 import { verifyAttestationDocument } from "../lib/attestation.js";
-import { type AttestBody, attestRequest } from "../lib/attestFlow.js";
+import { attestBodySchema, attestRequest } from "../lib/attestFlow.js";
 import { consumeChallenge } from "../lib/challenge.js";
 import { claimRunAttestation } from "../lib/runAttestation.js";
 import { issueTokenPair } from "../lib/tokens.js";
@@ -12,36 +12,27 @@ import { issueTokenPair } from "../lib/tokens.js";
 const ddb = DynamoDBDocumentClient.from(new DynamoDBClient({}));
 const algorithmPcrTable = requiredEnv("ALGORITHM_PCR_TABLE");
 
-function isAttestBody(body: unknown): body is AttestBody {
-  if (typeof body !== "object" || body === null) return false;
-  const b = body as Record<string, unknown>;
-  return (
-    typeof b.algorithmId === "string" &&
-    typeof b.runId === "string" &&
-    typeof b.attestationDocument === "string" &&
-    typeof b.challenge === "string"
-  );
-}
-
 export const handler: APIGatewayProxyHandlerV2 = async (event) => {
   const startedAt = process.hrtime.bigint();
   if (!event.body) {
     return { statusCode: 400, body: "missing request body" };
   }
 
-  let body: unknown;
+  let raw: unknown;
   try {
-    body = JSON.parse(event.body);
+    raw = JSON.parse(event.body);
   } catch {
     return { statusCode: 400, body: "invalid JSON" };
   }
 
-  if (!isAttestBody(body)) {
+  const parsed = attestBodySchema.safeParse(raw);
+  if (!parsed.success) {
     return {
       statusCode: 400,
       body: "expected algorithmId, runId, attestationDocument (base64), and challenge as strings",
     };
   }
+  const body = parsed.data;
 
   try {
     const registered = await ddb.send(

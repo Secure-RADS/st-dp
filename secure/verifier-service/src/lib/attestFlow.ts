@@ -1,12 +1,15 @@
 import { timingSafeEqual } from "node:crypto";
+import { z } from "zod";
 import { type AttestationDocument, pcrHex } from "./attestation.js";
 
-export interface AttestBody {
-  algorithmId: string;
-  runId: string;
-  attestationDocument: string; // base64-encoded raw COSE_Sign1 bytes
-  challenge: string; // nonce originally issued by POST /challenge
-}
+export const attestBodySchema = z.object({
+  algorithmId: z.string(),
+  runId: z.string(),
+  attestationDocument: z.string(),
+  challenge: z.string(),
+});
+
+export type AttestBody = z.infer<typeof attestBodySchema>;
 
 export interface RegisteredPcrs {
   PCR0: string;

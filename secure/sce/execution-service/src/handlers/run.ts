@@ -5,6 +5,7 @@ import { DynamoDBDocumentClient, GetCommand } from "@aws-sdk/lib-dynamodb";
 import { CostPhase, costEvent, recordRequest } from "@srads/common/cost";
 import { requiredEnv } from "@srads/common/env";
 import { emitEvent } from "@srads/common/log";
+import { parseRunRequest } from "@srads/common/run";
 import type { APIGatewayProxyHandlerV2 } from "aws-lambda";
 import { fetchAlgorithmRecordCount } from "../lib/pdmCount.js";
 import { userData } from "../lib/userdata.js";
@@ -28,11 +29,6 @@ const telemetryHost = requiredEnv("TELEMETRY_HOST");
 const costHost = requiredEnv("COST_HOST");
 const region = requiredEnv("AWS_REGION");
 
-interface RunRequest {
-  algorithmId: string;
-  size?: number;
-}
-
 interface AlgorithmRecord {
   S3Bucket?: string;
   S3Key?: string;
@@ -51,21 +47,6 @@ interface RunResult {
 
 function jsonResponse(statusCode: number, body: unknown) {
   return { statusCode, headers: { "content-type": "application/json" }, body: JSON.stringify(body) };
-}
-
-function parseRunRequest(body: string | undefined): RunRequest | undefined {
-  try {
-    const parsed: unknown = JSON.parse(body ?? "");
-    if (typeof parsed !== "object" || parsed === null) return undefined;
-    const { algorithmId, size } = parsed as Record<string, unknown>;
-    if (typeof algorithmId !== "string" || algorithmId.length === 0) return undefined;
-    if (size !== undefined && (typeof size !== "number" || !Number.isInteger(size) || size <= 0)) {
-      return undefined;
-    }
-    return size === undefined ? { algorithmId } : { algorithmId, size };
-  } catch {
-    return undefined;
-  }
 }
 
 export const create: APIGatewayProxyHandlerV2 = async (event) => {

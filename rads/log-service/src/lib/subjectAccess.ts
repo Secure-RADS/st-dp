@@ -1,13 +1,5 @@
 import { z } from "zod";
 
-export interface SubjectAccessIngest {
-  algorithmId: string;
-  runId: string;
-  dataSubjectIds: string[];
-  timestamp: string;
-  receivedAt: string;
-}
-
 export interface SubjectAccessRow {
   dataSubjectId: string;
   algorithmId: string;
@@ -24,6 +16,12 @@ const subjectAccessSchema = z.object({
   dataSubjectIds: z.array(z.string().min(1)).min(1).max(MAX_SUBJECTS),
   timestamp: z.string().min(1),
 });
+
+const ingestedSubjectAccessSchema = subjectAccessSchema.extend({
+  receivedAt: z.string(),
+});
+
+export type SubjectAccessIngest = z.infer<typeof ingestedSubjectAccessSchema>;
 
 export function parseSubjectAccessBody(body: unknown): SubjectAccessIngest | { error: string } {
   const result = subjectAccessSchema.safeParse(body);
