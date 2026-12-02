@@ -1,9 +1,9 @@
 import { z } from "zod";
 
 export const runResultMessageSchema = z.object({
-  runId: z.string(),
+  runId: z.string().min(1),
   instanceId: z.string().optional(),
-  algorithmId: z.string().optional(),
+  algorithmId: z.string().min(1),
   status: z.string().optional(),
   output: z.string().optional(),
   diag: z.unknown().optional(),

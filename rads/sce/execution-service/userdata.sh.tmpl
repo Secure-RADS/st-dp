@@ -16,7 +16,7 @@ S3_BUCKET="{{.S3Bucket}}"
 S3_KEY="{{.S3Key}}"
 REGION="{{.Region}}"
 PDM_URL="{{.PdmUrl}}"
-RUN_RESULTS_QUEUE="{{.RunResultsQueueUrl}}"
+WEBHOOK_URL={{.WebhookUrl}}
 LOG_HOST="{{.LogHost}}"
 TELEMETRY_HOST="{{.TelemetryHost}}"
 # Record count for this run; empty means the whole dataset.
@@ -39,25 +39,26 @@ emit_event() {
     -d @/tmp/checkpoint.json >/dev/null || true
 }
 
-# Publish the run outcome, log the terminal event, and terminate the instance.
+# Deliver the run outcome, log the terminal event, and terminate the instance.
 finish() {
   STATUS=$?
   set +e
   TOKEN=$(curl -s -X PUT "http://169.254.169.254/latest/api/token" -H "X-aws-ec2-metadata-token-ttl-seconds: 21600")
   INSTANCE_ID=$(curl -s -H "X-aws-ec2-metadata-token: $TOKEN" http://169.254.169.254/latest/meta-data/instance-id)
   "$TOOLS_BIN" run-result "$STATUS" "$INSTANCE_ID" "$RESULT_FILE" "$OUTPUT_FILE" "$DOCKER_LOAD_LOG" "$RUN_ID" "$ALGORITHM_ID" > /tmp/result.json
-  aws sqs send-message --queue-url "$RUN_RESULTS_QUEUE" --message-body file:///tmp/result.json --region "$REGION" || true
+  # --retry covers timeouts, 408, 429, and 5xx; any other non-2xx is final.
+  curl -sS --fail-with-body --max-time 30 --retry 3 --retry-connrefused -X POST "$WEBHOOK_URL" \
+    -H 'content-type: application/json' --data-binary @/tmp/result.json || true
   "$TOOLS_BIN" executor-finished "$STATUS" "$INSTANCE_ID" "$ALGORITHM_ID" "$RUN_ID" > /tmp/log-event.json
   curl -sS -X POST "https://$TELEMETRY_HOST/events" -H 'content-type: application/json' \
     -d @/tmp/log-event.json >/dev/null || true
-  emit_cost sqs send "$(wc -c < /tmp/result.json)"
   # The runtime estimate is captured before this cost POST and the terminate request.
   emit_cost ec2 instance "$(( $(date +%s) - {{.LaunchEpoch}} ))"
   aws ec2 terminate-instances --instance-ids "$INSTANCE_ID" --region "$REGION" || true
 }
 trap finish EXIT
 
-# Docker on Amazon Linux 2023; awscli covers the S3 pull and results SQS publish.
+# Docker on Amazon Linux 2023; awscli covers the S3 pulls.
 dnf install -y docker awscli >/dev/null
 systemctl enable --now docker
 for attempt in 1 2 3 4 5 6; do docker info >/dev/null 2>&1 && break; sleep 5; done

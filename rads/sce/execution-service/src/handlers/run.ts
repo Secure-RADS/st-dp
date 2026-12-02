@@ -5,7 +5,7 @@ import { DynamoDBDocumentClient, GetCommand } from "@aws-sdk/lib-dynamodb";
 import { CostPhase, costEvent, recordRequest } from "@srads/common/cost";
 import { requiredEnv } from "@srads/common/env";
 import { emitEvent } from "@srads/common/log";
-import { parseRunRequest } from "@srads/common/run";
+import { parseWebhookRunRequest, webhookReachable } from "@srads/common/run";
 import type { APIGatewayProxyHandlerV2 } from "aws-lambda";
 import { fetchAlgorithmRecordCount } from "../lib/pdmCount.js";
 import { userData } from "../lib/userdata.js";
@@ -14,7 +14,6 @@ const ddb = DynamoDBDocumentClient.from(new DynamoDBClient({}));
 const ec2 = new EC2Client({});
 const algorithmTable = requiredEnv("ALGORITHM_TABLE");
 const runResultsTable = requiredEnv("RUN_RESULTS_TABLE");
-const runResultsQueueUrl = requiredEnv("RUN_RESULTS_QUEUE_URL");
 const pdmUrl = requiredEnv("PDM_URL");
 const logHost = requiredEnv("LOG_HOST");
 const telemetryHost = requiredEnv("TELEMETRY_HOST");
@@ -48,7 +47,7 @@ function jsonResponse(statusCode: number, body: unknown) {
 
 export const create: APIGatewayProxyHandlerV2 = async (event) => {
   const startedAt = process.hrtime.bigint();
-  const request = parseRunRequest(event.body);
+  const request = parseWebhookRunRequest(event.body);
   if (!request) return jsonResponse(400, { error: "invalid request" });
 
   const runId = randomUUID();
@@ -98,6 +97,11 @@ export const create: APIGatewayProxyHandlerV2 = async (event) => {
       }
     }
 
+    if (!(await webhookReachable(request.webhookUrl))) {
+      await recordRequest(request.algorithmId, runId, CostPhase.Execution, startedAt);
+      return jsonResponse(400, { error: "webhook unreachable" });
+    }
+
     await emitEvent(request.algorithmId, runId, "run-requested");
     const launched = await ec2.send(
       new RunInstancesCommand({
@@ -118,10 +122,10 @@ export const create: APIGatewayProxyHandlerV2 = async (event) => {
             pdmUrl,
             region,
             runId,
-            runResultsQueueUrl,
             s3Bucket: record.Bucket,
             s3Key: record.Key,
             size: request.size,
+            webhookUrl: request.webhookUrl,
           }),
         ).toString("base64"),
         TagSpecifications: [

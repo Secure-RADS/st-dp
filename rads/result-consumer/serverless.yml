@@ -24,30 +24,15 @@ provider:
     COST_HOST: ${env:COST_HOST_RADS}
 
 functions:
-  consume:
-    handler: src/handlers/consume.handler
+  receive:
+    handler: src/handlers/receive.handler
     events:
-      - sqs:
-          arn: !GetAtt RunResultsQueue.Arn
-          batchSize: 1
+      - httpApi:
+          method: POST
+          path: /results
 
 resources:
   Resources:
-    RunResultsQueue:
-      Type: AWS::SQS::Queue
-      Properties:
-        QueueName: rads-run-results
-        VisibilityTimeout: 60
-        MessageRetentionPeriod: 1209600
-        RedrivePolicy:
-          deadLetterTargetArn: !GetAtt RunResultsDLQ.Arn
-          maxReceiveCount: 3
-
-    RunResultsDLQ:
-      Type: AWS::SQS::Queue
-      Properties:
-        QueueName: rads-run-results-dlq
-
     RunResultsTable:
       Type: AWS::DynamoDB::Table
       Properties:
@@ -61,10 +46,8 @@ resources:
             KeyType: HASH
 
   Outputs:
-    RunResultsQueueUrl:
-      Value: !Ref RunResultsQueue
-    RunResultsQueueArn:
-      Value: !GetAtt RunResultsQueue.Arn
+    ResultWebhookUrl:
+      Value: !Sub "https://${HttpApi}.execute-api.${AWS::Region}.amazonaws.com/results"
     RunResultsTableName:
       Value: !Ref RunResultsTable
     RunResultsTableArn:

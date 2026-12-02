@@ -52,17 +52,15 @@ rads (`csav/registry-service`, Lambdas):
 - execution-service `POST /run`: `apigateway:request`, `lambda:invocation`, `lambda:compute`,
   `dynamodb:read-capacity` (algorithm lookup and record-count check; actual `ConsumedCapacity.CapacityUnits`).
   It also stamps the launch epoch into the host user-data.
-- execution-service `GET /run/{runId}?algorithmId={algorithmId}` (both trees; secure-rads webhook runs stored by result-consumer): `apigateway:request`, `lambda:invocation`,
+- execution-service `GET /run/{runId}?algorithmId={algorithmId}` (both trees; webhook runs stored by result-consumer): `apigateway:request`, `lambda:invocation`,
   `lambda:compute`, `dynamodb:read-capacity`. `algorithmId` is required so pending-run polls can be attributed.
-- executor host (user-data): `s3:get` (artifact; rads also the host tools), `sqs:send` (rads result only),
-  `ec2:instance` (seconds from launch to the terminate call).
+- executor host (user-data): `s3:get` (artifact; rads also the host tools), `ec2:instance` (seconds from launch to the terminate call).
 - pdm-service `/records`: `apigateway:request`, `lambda:invocation`, `lambda:compute`, `dynamodb:read-capacity`
   (each records `Query` page).
 - kms-service `/decrypt` (secure-rads): `apigateway:request`, `lambda:invocation`, `lambda:compute`,
   `dynamodb:read-capacity` (algorithm and data-key `GetItem`s).
-- rads result-consumer (`batchSize` 1, so each run's receive + invoke lands on that run): `sqs:receive` (message
-  bytes), `sqs:delete` (one request when the handler succeeds; Lambda performs the deletion),
-  `dynamodb:write-capacity`, `lambda:invocation`, `lambda:compute`.
+- rads result-consumer (`POST /results`): `apigateway:request`, `lambda:invocation`, `lambda:compute`,
+  `dynamodb:write-capacity` for each webhook result.
 - secure-rads result-consumer (`POST /results`): `apigateway:request`, `lambda:invocation`, `lambda:compute`,
   `dynamodb:write-capacity` for each verified webhook result.
 - verifier-service (secure-rads): `/challenge`, `/attest` and `/refresh` (the enclave's challenge, attestation and

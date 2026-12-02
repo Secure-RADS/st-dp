@@ -240,23 +240,18 @@ unit_rads_registry_service() {
 unit_rads_execution_service() {
 	need EXECUTION_HOST_RADS PDM_HOST_RADS RADS_EXECUTOR_AMI_ID AVAILABILITY_ZONE \
 		LOG_HOST_RADS TELEMETRY_HOST_RADS COST_HOST_RADS
-	local arn images_bucket algorithm_table run_results_table run_results_queue_url \
-		run_results_queue_arn vpc
+	local arn images_bucket algorithm_table run_results_table vpc
 	arn=$(cert_for "$EXECUTION_HOST_RADS")
 	vpc=$(default_vpc)
 	images_bucket=$(stack_output rads-registry-service-dev ImagesBucketName)
 	algorithm_table=$(stack_output rads-registry-service-dev AlgorithmsTableName)
 	run_results_table=$(stack_output rads-result-consumer-dev RunResultsTableName)
-	run_results_queue_url=$(stack_output rads-result-consumer-dev RunResultsQueueUrl)
-	run_results_queue_arn=$(stack_output rads-result-consumer-dev RunResultsQueueArn)
 	sls rads/sce/execution-service \
 		--param="region=$region" \
 		--param="vpcId=$vpc" \
 		--param="imagesBucket=$images_bucket" \
 		--param="algorithmTable=$algorithm_table" \
 		--param="runResultsTable=$run_results_table" \
-		--param="runResultsQueueUrl=$run_results_queue_url" \
-		--param="runResultsQueueArn=$run_results_queue_arn" \
 		--param="pdmUrl=https://$PDM_HOST_RADS" \
 		--param="domainName=$EXECUTION_HOST_RADS" \
 		--param="certificateArn=$arn"

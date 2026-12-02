@@ -47,6 +47,10 @@ CATALOG: dict[Tree, dict[str, ApiGatewayService | Ec2HttpService]] = {
         "registry": ApiGatewayService(stack="rads-registry-service-dev"),
         "pdm": ApiGatewayService(stack="rads-pdm-service-dev"),
         "execution": ApiGatewayService(stack="rads-execution-service-dev"),
+        "result_consumer": ApiGatewayService(
+            stack="rads-result-consumer-dev",
+            url_output="ResultWebhookUrl",
+        ),
         "log": ApiGatewayService(stack="rads-log-service-dev"),
         "telemetry": ApiGatewayService(
             stack="rads-telemetry-service-dev",

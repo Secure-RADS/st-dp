@@ -5,9 +5,9 @@ import { DynamoDBDocumentClient, GetCommand } from "@aws-sdk/lib-dynamodb";
 import { CostPhase, costEvent, recordRequest } from "@srads/common/cost";
 import { requiredEnv } from "@srads/common/env";
 import { emitEvent } from "@srads/common/log";
+import { parseWebhookRunRequest, webhookReachable } from "@srads/common/run";
 import type { APIGatewayProxyHandlerV2 } from "aws-lambda";
 import { fetchAlgorithmRecordCount } from "../lib/pdmCount.js";
-import { parseWebhookRunRequest } from "../lib/runRequest.js";
 import { userData } from "../lib/userdata.js";
 
 const ddb = DynamoDBDocumentClient.from(new DynamoDBClient({}));
@@ -34,22 +34,6 @@ interface RunResult {
   ReceivedAt?: string;
   RunId?: string;
   Status?: string;
-}
-
-const WEBHOOK_PROBE_TIMEOUT_MS = 5000;
-
-// Known SSRF surface accepted for now; see the webhook note in the README.
-async function webhookReachable(url: string): Promise<boolean> {
-  try {
-    await fetch(url, {
-      method: "HEAD",
-      redirect: "manual",
-      signal: AbortSignal.timeout(WEBHOOK_PROBE_TIMEOUT_MS),
-    });
-    return true;
-  } catch {
-    return false;
-  }
 }
 
 interface AlgorithmRecord {
