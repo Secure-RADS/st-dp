@@ -12,7 +12,13 @@ const ENCLAVE_EVENTS = [
 ] as const;
 
 // Host-reported checkpoints carry origin=host rather than being presented as enclave claims.
-export const HOST_EVENTS = ["executor-ready", "artifact-retrieved", "enclave-launched", "executor-finished"] as const;
+export const HOST_EVENTS = [
+  "executor-ready",
+  "artifact-retrieved",
+  "enclave-launched",
+  "enclave-launch-failed",
+  "executor-finished",
+] as const;
 
 const INTERNAL_EVENTS = [
   "build-started",

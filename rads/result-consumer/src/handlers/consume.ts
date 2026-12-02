@@ -3,8 +3,8 @@ import { DynamoDBDocumentClient, PutCommand } from "@aws-sdk/lib-dynamodb";
 import { CostPhase, costEvent, recordLambda } from "@srads/common/cost";
 import { requiredEnv } from "@srads/common/env";
 import { emitEvent } from "@srads/common/log";
-import { parseRunResultMessage } from "@srads/common/result";
 import type { SQSHandler, SQSRecord } from "aws-lambda";
+import { parseRunResultMessage } from "../lib/message.js";
 
 const ddb = DynamoDBDocumentClient.from(new DynamoDBClient({}));
 const table = requiredEnv("RUN_RESULTS_TABLE");

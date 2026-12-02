@@ -14,11 +14,11 @@ import (
 // no other way to learn the per-run id it was launched for (the EIF only carries the per-algorithm config).
 const hostRunIDPort = 5001
 
-// runInfo is the per-run data the host serves on hostRunIDPort: the run id and how many records to read
-// (0 = the whole dataset). The enclave takes no user-data, so this is its only source for both.
+// The enclave takes no user-data, so the host serves these on hostRunIDPort; Size 0 means the whole dataset.
 type runInfo struct {
-	RunID string `json:"runId"`
-	Size  int    `json:"size"`
+	RunID      string `json:"runId"`
+	Size       int    `json:"size"`
+	WebhookURL string `json:"webhookUrl"`
 }
 
 func readRunInfo() (runInfo, error) {
@@ -65,6 +65,9 @@ func readRunInfo() (runInfo, error) {
 	}
 	if info.RunID == "" || info.Size < 0 {
 		return runInfo{}, fmt.Errorf("invalid run-info: runId must be nonempty and size must be nonnegative")
+	}
+	if info.WebhookURL == "" {
+		return runInfo{}, fmt.Errorf("invalid run-info: webhookUrl must be nonempty")
 	}
 	return info, nil
 }

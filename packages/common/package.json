@@ -24,10 +24,6 @@
       "types": "./src/log.ts",
       "import": "./src/log.ts"
     },
-    "./result": {
-      "types": "./src/result.ts",
-      "import": "./src/result.ts"
-    },
     "./run": {
       "types": "./src/run.ts",
       "import": "./src/run.ts"
