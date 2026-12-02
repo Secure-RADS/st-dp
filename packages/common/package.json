@@ -35,6 +35,10 @@
     "./telemetry": {
       "types": "./src/telemetry.ts",
       "import": "./src/telemetry.ts"
+    },
+    "./tls": {
+      "types": "./src/tls.ts",
+      "import": "./src/tls.ts"
     }
   },
   "scripts": {

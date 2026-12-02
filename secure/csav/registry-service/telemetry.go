@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"net/http"
 	"time"
+
+	"github.com/Secure-RADS/st-dp/packages/go-common/tlspin"
 )
 
 // configureTelemetryClient pins telemetry-service's leaf public key instead of relying on the container's
@@ -24,7 +26,7 @@ func configureTelemetryClient() error {
 		Transport: &http.Transport{
 			TLSClientConfig: &tls.Config{
 				InsecureSkipVerify:    true,
-				VerifyPeerCertificate: pinnedCertVerifier(telemetryHostPubKeySHA256),
+				VerifyPeerCertificate: tlspin.VerifyPeer(telemetryHostPubKeySHA256),
 			},
 		},
 	}

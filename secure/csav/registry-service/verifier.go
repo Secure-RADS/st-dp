@@ -3,13 +3,13 @@ package main
 import (
 	"bytes"
 	"context"
-	"crypto/sha256"
 	"crypto/tls"
-	"crypto/x509"
 	"encoding/json"
 	"fmt"
 	"net/http"
 	"os"
+
+	"github.com/Secure-RADS/st-dp/packages/go-common/tlspin"
 )
 
 const (
@@ -63,7 +63,7 @@ func registerPCRs(ctx context.Context, algorithmId string, pcrs pcrMeasurements)
 			TLSClientConfig: &tls.Config{
 				Certificates:          []tls.Certificate{cert},
 				InsecureSkipVerify:    true, // chain verification replaced by pinning below
-				VerifyPeerCertificate: pinnedCertVerifier(pinnedPubKeySHA256),
+				VerifyPeerCertificate: tlspin.VerifyPeer(pinnedPubKeySHA256),
 			},
 		},
 	}
@@ -94,23 +94,4 @@ func registerPCRs(ctx context.Context, algorithmId string, pcrs pcrMeasurements)
 		return fmt.Errorf("verifier-service returned %s", resp.Status)
 	}
 	return nil
-}
-
-func pinnedCertVerifier(wantSHA256Hex string) func([][]byte, [][]*x509.Certificate) error {
-	return func(rawCerts [][]byte, _ [][]*x509.Certificate) error {
-		if len(rawCerts) == 0 {
-			return fmt.Errorf("no peer certificate presented")
-		}
-		leaf, err := x509.ParseCertificate(rawCerts[0])
-		if err != nil {
-			return fmt.Errorf("parse peer certificate: %w", err)
-		}
-
-		sum := sha256.Sum256(leaf.RawSubjectPublicKeyInfo)
-		got := fmt.Sprintf("%x", sum)
-		if got != wantSHA256Hex {
-			return fmt.Errorf("peer pubkey pin mismatch: got %s want %s", got, wantSHA256Hex)
-		}
-		return nil
-	}
 }

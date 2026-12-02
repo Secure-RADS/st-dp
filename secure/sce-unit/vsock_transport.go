@@ -2,14 +2,13 @@ package main
 
 import (
 	"context"
-	"crypto/sha256"
 	"crypto/tls"
-	"crypto/x509"
 	"fmt"
 	"net"
 	"net/http"
 	"time"
 
+	"github.com/Secure-RADS/st-dp/packages/go-common/tlspin"
 	"github.com/mdlayher/vsock"
 )
 
@@ -79,7 +78,7 @@ func pinnedVsockHTTPClient(host, pinSHA256 string, proxyPort uint32) *http.Clien
 				tlsConn := tls.Client(raw, &tls.Config{
 					ServerName:            host,
 					InsecureSkipVerify:    true, // chain verification replaced by pinning below
-					VerifyPeerCertificate: pinnedCertVerifier(pinSHA256),
+					VerifyPeerCertificate: tlspin.VerifyPeer(pinSHA256),
 				})
 				if err := tlsConn.Handshake(); err != nil {
 					raw.Close()
@@ -115,23 +114,5 @@ func dialVsock(ctx context.Context, cid, port uint32) (net.Conn, error) {
 		return nil, ctx.Err()
 	case <-time.After(vsockDialTimeout):
 		return nil, fmt.Errorf("timed out after %s dialing vsock CID %d port %d", vsockDialTimeout, cid, port)
-	}
-}
-
-func pinnedCertVerifier(wantSHA256Hex string) func([][]byte, [][]*x509.Certificate) error {
-	return func(rawCerts [][]byte, _ [][]*x509.Certificate) error {
-		if len(rawCerts) == 0 {
-			return fmt.Errorf("no peer certificate presented")
-		}
-		leaf, err := x509.ParseCertificate(rawCerts[0])
-		if err != nil {
-			return fmt.Errorf("parse peer certificate: %w", err)
-		}
-		sum := sha256.Sum256(leaf.RawSubjectPublicKeyInfo)
-		got := fmt.Sprintf("%x", sum)
-		if got != wantSHA256Hex {
-			return fmt.Errorf("peer pubkey pin mismatch: got %s want %s", got, wantSHA256Hex)
-		}
-		return nil
 	}
 }
