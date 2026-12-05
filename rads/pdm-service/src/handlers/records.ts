@@ -2,34 +2,16 @@ import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import { DynamoDBDocumentClient, QueryCommand } from "@aws-sdk/lib-dynamodb";
 import { CostPhase, costEvent, recordRequest } from "@srads/common/cost";
 import { decodeCursor, encodeCursor } from "@srads/common/cursor";
+import { ifTableExists, withThrottleRetry } from "@srads/common/dynamo";
 import { requiredEnv } from "@srads/common/env";
+import { jsonResponse } from "@srads/common/http";
+import { isAlgorithmId } from "@srads/common/ids";
 import type { APIGatewayProxyHandlerV2 } from "aws-lambda";
-import { z } from "zod";
 
 const ddb = DynamoDBDocumentClient.from(new DynamoDBClient({}));
 const tablePrefix = requiredEnv("PDM_TABLE_PREFIX");
-const algorithmIdSchema = z.uuid();
 
 const PAGE_SIZE = 500;
-const MAX_QUERY_ATTEMPTS = 8;
-
-async function queryWithRetry(command: QueryCommand) {
-  for (let attempt = 1; ; attempt++) {
-    try {
-      return await ddb.send(command);
-    } catch (error) {
-      if (!(error instanceof Error) || error.name !== "ThrottlingException" || attempt >= MAX_QUERY_ATTEMPTS) {
-        throw error;
-      }
-      const backoffMs = 50 * 2 ** attempt + Math.random() * 100;
-      await new Promise((resolve) => setTimeout(resolve, backoffMs));
-    }
-  }
-}
-
-function jsonResponse(statusCode: number, body: unknown) {
-  return { statusCode, headers: { "content-type": "application/json" }, body: JSON.stringify(body) };
-}
 
 export const handler: APIGatewayProxyHandlerV2 = async (event) => {
   const startedAt = process.hrtime.bigint();
@@ -37,7 +19,7 @@ export const handler: APIGatewayProxyHandlerV2 = async (event) => {
   if (!algorithmId) {
     return jsonResponse(400, { error: "missing algorithmId" });
   }
-  if (!algorithmIdSchema.safeParse(algorithmId).success) {
+  if (!isAlgorithmId(algorithmId)) {
     return jsonResponse(400, { error: "invalid algorithmId" });
   }
   const runId = event.headers["x-run-id"] ?? "";
@@ -48,16 +30,23 @@ export const handler: APIGatewayProxyHandlerV2 = async (event) => {
     return jsonResponse(400, { error: "invalid cursor" });
   }
 
-  const result = await queryWithRetry(
-    new QueryCommand({
-      TableName: `${tablePrefix}-${algorithmId}`,
-      KeyConditionExpression: "AlgorithmId = :a",
-      ExpressionAttributeValues: { ":a": algorithmId },
-      Limit: PAGE_SIZE,
-      ExclusiveStartKey: exclusiveStartKey,
-      ReturnConsumedCapacity: "TOTAL",
-    }),
+  const result = await ifTableExists(
+    withThrottleRetry(() =>
+      ddb.send(
+        new QueryCommand({
+          TableName: `${tablePrefix}-${algorithmId}`,
+          KeyConditionExpression: "AlgorithmId = :a",
+          ExpressionAttributeValues: { ":a": algorithmId },
+          Limit: PAGE_SIZE,
+          ExclusiveStartKey: exclusiveStartKey,
+          ReturnConsumedCapacity: "TOTAL",
+        }),
+      ),
+    ),
   );
+  if (!result) {
+    return jsonResponse(404, { error: "algorithm not found" });
+  }
   await costEvent(
     algorithmId,
     runId,

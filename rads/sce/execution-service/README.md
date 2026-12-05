@@ -57,7 +57,7 @@ bunx serverless deploy \
 
 The executor AMI defaults to the AL2023 arm64 build pinned in `serverless.yml`, shared with secure-rads; override with `--param="amiId=..."` only to move both trees together.
 
-Ship the executor host helpers (linux/arm64 static binary) to the images bucket before the first run after a tools change:
+`scripts/deploy.sh` ships the executor host helpers (linux/arm64 static binary) to the images bucket on every deploy of this unit, so the binary always matches the userdata. To ship them alone:
 
 ```sh
 make -C rads/sce/execution-service ship

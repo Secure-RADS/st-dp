@@ -1,6 +1,6 @@
 import { Link, NavLink } from "react-router-dom";
 import { ShieldCheckIcon } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { cn } from "cn";
 
 const LINKS = [
   { to: "/", label: "Home" },

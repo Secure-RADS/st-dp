@@ -20,7 +20,7 @@ export const HOST_EVENTS = [
   "executor-finished",
 ] as const;
 
-const INTERNAL_EVENTS = [
+export const INTERNAL_EVENTS = [
   "build-started",
   "build-completed",
   "image-uploaded",

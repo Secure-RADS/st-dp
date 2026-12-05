@@ -8,13 +8,29 @@
       "types": "./src/cost.ts",
       "import": "./src/cost.ts"
     },
+    "./csv": {
+      "types": "./src/csv.ts",
+      "import": "./src/csv.ts"
+    },
     "./cursor": {
       "types": "./src/cursor.ts",
       "import": "./src/cursor.ts"
     },
+    "./dynamo": {
+      "types": "./src/dynamo.ts",
+      "import": "./src/dynamo.ts"
+    },
     "./env": {
       "types": "./src/env.ts",
       "import": "./src/env.ts"
+    },
+    "./http": {
+      "types": "./src/http.ts",
+      "import": "./src/http.ts"
+    },
+    "./ids": {
+      "types": "./src/ids.ts",
+      "import": "./src/ids.ts"
     },
     "./jwt": {
       "types": "./src/jwt.ts",
@@ -48,6 +64,7 @@
     "typescript": "^5.7.0"
   },
   "dependencies": {
+    "csv-stringify": "^6.8.3",
     "jose": "^6.2.10",
     "zod": "^4.6.5"
   }

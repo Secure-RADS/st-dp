@@ -25,9 +25,7 @@ provider:
           Action: dynamodb:GetItem
           Resource: !GetAtt AlgorithmPCRTable.Arn
         - Effect: Allow
-          Action:
-            - dynamodb:PutItem
-            - dynamodb:UpdateItem
+          Action: dynamodb:PutItem
           Resource: !GetAtt AttestationSessionTable.Arn
         - Effect: Allow
           Action: dynamodb:Query

@@ -24,13 +24,17 @@ Input:
 1  runId ← NEW-ID()
 2  cost dynamodb:read-capacity          // execution-service: algorithm lookup
 3  key ← LOOKUP-S3(a) // S3 location of algorithm's TAR
-4  RUN-COUNT-CHECK(n)
-5  HEAD w (5s, no redirects)            // DNS/TLS/connection failure → 400 webhook unreachable
-6  emit run-requested
-7  RunInstances(userdata ← ⟨a, runId, n, key, w, launchEpoch⟩)
-8  emit executor-launched
-9  cost apigateway:request + lambda     // per control-plane request/poll (GET /run/{runId}?algorithmId=... too)
-10 return runId
+4  if a is unknown: return 404           // no run-requested event
+5  available ← PDM-COUNT(a, n)           // pdm-service /count over the public PDM URL, only when n is set
+6  cost dynamodb:read-capacity + apigateway:request + lambda // emitted by pdm-service count handler
+7  if n > available: return 400          // a count failure skips the check; the executor caps at n anyway
+8  HEAD w (5s, no redirects)            // DNS/TLS/connection failure → 400 webhook unreachable
+9  emit run-requested
+10 RunInstances(userdata ← ⟨a, runId, n, key, w, launchEpoch⟩)
+11 emit executor-launched
+12 cost apigateway:request + lambda     // per control-plane request/poll (GET /run/{runId}?algorithmId=... too)
+13 return runId
+14 // on any error after step 1: emit launch-failed, return 500
 
 
 RADS-EXECUTOR(a, runId, n, key, w)
@@ -55,11 +59,12 @@ Input:
 13 write records to records.json
 14 emit records-stored-locally
 15 DOCKER-RUN(image, bind ← /data/records.json)
-16 emit compute-completed
-17 POST result to w                    // unsigned; curl retries timeouts, 408, 429, 5xx
-18 emit executor-finished
-19 cost ec2:instance                    // captured before the cost POST and terminate request
-20 terminate instance
+16 if result.json is non-empty: POST subject IDs to log-service /subject-access   // DSAR trail, best-effort
+17 emit compute-completed
+18 POST result to w                    // unsigned; curl retries timeouts, 408, 429, 5xx
+19 emit executor-finished
+20 cost ec2:instance                    // captured before the cost POST and terminate request
+21 terminate instance
 
 
 RADS-RESULT-CONSUMER(result)

@@ -78,6 +78,24 @@ instance. Use a dedicated research account.
 - [`docs/e2e-rads.txt`](docs/e2e-rads.txt), [`docs/e2e-secure-rads.txt`](docs/e2e-secure-rads.txt) -
   event-by-event plaintext flows for the build and execution phases.
 
+## Known limitations
+
+These are accepted as PoC scope.
+
+- Registry `/upload` is open to anything allowed by the CSAV security group, with no authentication.
+  Rebuilding an existing `algorithmId` moves its KMS key policy to the new PCRs.
+- Execution-service `POST /run` and `GET /run/{runId}` are unauthenticated and have no concurrency cap.
+- Log-service subject-access read endpoints and the transparency portal authority view are public.
+- Telemetry and cost ingest endpoints are unauthenticated.
+- The enclave reads its webhook URL from the untrusted parent host's `runInfo`.
+  Results stay signed, so a swapped URL can redirect or withhold a result but not forge one.
+- Record encryption uses AES-GCM without associated data (AAD).
+- Each deploy re-derives TLS pins from the live endpoints (trust on first use).
+- The deploy workflow can be dispatched from any branch, and its OIDC role is broad.
+- Executor and enclave hosts have no maximum lifetime.
+- Telemetry exports are unpaginated and bounded by the 6 MB Lambda response limit.
+- rads DC containers run on the default Docker network.
+
 ## Ongoing work
 
 This PoC is under active development until the paper is camera ready. Outstanding work identified

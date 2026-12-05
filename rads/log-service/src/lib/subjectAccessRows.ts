@@ -1,6 +1,6 @@
 import type { DynamoDBDocumentClient } from "@aws-sdk/lib-dynamodb";
 import { paginateQuery, ScanCommand } from "@aws-sdk/lib-dynamodb";
-import { decodeCursor, encodeCursor } from "@srads/common/cursor";
+import { encodeCursor } from "@srads/common/cursor";
 import { type SubjectAccessRow, toRow } from "./subjectAccess.js";
 
 export async function queryAccesses(
@@ -34,12 +34,8 @@ export async function scanAccesses(
   ddb: DynamoDBDocumentClient,
   table: string,
   limit: number,
-  cursor?: string,
+  exclusiveStartKey?: Record<string, unknown>,
 ): Promise<AccessPage> {
-  const exclusiveStartKey = cursor ? decodeCursor(cursor) : undefined;
-  if (cursor && !exclusiveStartKey) {
-    throw new Error("cursor must encode an object");
-  }
   const result = await ddb.send(
     new ScanCommand({
       TableName: table,

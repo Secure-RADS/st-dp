@@ -4,6 +4,7 @@ import { EC2Client, RunInstancesCommand, type RunInstancesCommandInput } from "@
 import { DynamoDBDocumentClient, GetCommand } from "@aws-sdk/lib-dynamodb";
 import { CostPhase, costEvent, recordRequest } from "@srads/common/cost";
 import { requiredEnv } from "@srads/common/env";
+import { jsonResponse } from "@srads/common/http";
 import { emitEvent } from "@srads/common/log";
 import { parseWebhookRunRequest, webhookReachable } from "@srads/common/run";
 import type { APIGatewayProxyHandlerV2 } from "aws-lambda";
@@ -28,7 +29,6 @@ const region = requiredEnv("AWS_REGION");
 interface AlgorithmRecord {
   Bucket?: string;
   Key?: string;
-  RecordCount?: number;
 }
 
 interface RunResult {
@@ -39,10 +39,6 @@ interface RunResult {
   ReceivedAt?: string;
   RunId?: string;
   Status?: string;
-}
-
-function jsonResponse(statusCode: number, body: unknown) {
-  return { statusCode, headers: { "content-type": "application/json" }, body: JSON.stringify(body) };
 }
 
 export const create: APIGatewayProxyHandlerV2 = async (event) => {
@@ -74,26 +70,17 @@ export const create: APIGatewayProxyHandlerV2 = async (event) => {
     }
 
     if (request.size !== undefined) {
-      if (record.RecordCount !== undefined) {
-        if (request.size > record.RecordCount) {
+      try {
+        const available = await fetchAlgorithmRecordCount(pdmUrl, request.algorithmId, request.size, runId);
+        if (request.size > available) {
           await recordRequest(request.algorithmId, runId, CostPhase.Execution, startedAt);
           return jsonResponse(400, {
-            error: `size ${request.size} exceeds seeded dataset (${record.RecordCount} records)`,
+            error: `size ${request.size} exceeds seeded dataset (${available} records)`,
           });
         }
-      } else {
-        try {
-          const available = await fetchAlgorithmRecordCount(pdmUrl, request.algorithmId, request.size, runId);
-          if (request.size > available) {
-            await recordRequest(request.algorithmId, runId, CostPhase.Execution, startedAt);
-            return jsonResponse(400, {
-              error: `size ${request.size} exceeds seeded dataset (${available} records)`,
-            });
-          }
-        } catch (error) {
-          // The executor caps at size anyway, so a count outage should not block runs.
-          console.warn("record count failed; skipping size validation", error);
-        }
+      } catch (error) {
+        // The executor caps at size anyway, so a count outage should not block runs.
+        console.warn("record count failed; skipping size validation", error);
       }
     }
 

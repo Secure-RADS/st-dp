@@ -246,6 +246,7 @@ unit_rads_execution_service() {
 	images_bucket=$(stack_output rads-registry-service-dev ImagesBucketName)
 	algorithm_table=$(stack_output rads-registry-service-dev AlgorithmsTableName)
 	run_results_table=$(stack_output rads-result-consumer-dev RunResultsTableName)
+	run make -C rads/sce/execution-service ship TOOLS_S3_BUCKET="$images_bucket"
 	sls rads/sce/execution-service \
 		--param="region=$region" \
 		--param="vpcId=$vpc" \

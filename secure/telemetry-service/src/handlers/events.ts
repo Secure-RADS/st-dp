@@ -1,11 +1,8 @@
+import { jsonResponse } from "@srads/common/http";
 import type { APIGatewayProxyHandlerV2 } from "aws-lambda";
 import { parseIngestBody } from "../lib/ingest.js";
 import { runEventExists } from "../lib/lookup.js";
 import { enqueueEvent } from "../lib/queue.js";
-
-function jsonResponse(statusCode: number, body: unknown) {
-  return { statusCode, headers: { "content-type": "application/json" }, body: JSON.stringify(body) };
-}
 
 // Diagnostic telemetry: performance, test, and debug events. There is no authentication, so any producer
 // that can reach the endpoint may append to the timeline.

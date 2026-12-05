@@ -1,13 +1,10 @@
 import { requiredEnv } from "@srads/common/env";
+import { jsonResponse } from "@srads/common/http";
 import type { APIGatewayProxyHandlerV2 } from "aws-lambda";
 import { z } from "zod";
 
 const logHost = requiredEnv("LOG_HOST");
 const dataSubjectIdSchema = z.string().min(1);
-
-function jsonResponse(statusCode: number, body: unknown) {
-  return { statusCode, headers: { "content-type": "application/json" }, body: JSON.stringify(body) };
-}
 
 // Public DSAR lookup: the data subject presents only an opaque UUID, PDM relays the query to log-service.
 export const handler: APIGatewayProxyHandlerV2 = async (event) => {

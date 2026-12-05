@@ -6,6 +6,7 @@ export type TelemetryOrigin = z.infer<typeof telemetryOriginSchema>;
 
 export interface TelemetryIngestOptions {
   hostEvents: readonly string[];
+  serviceEvents?: readonly string[];
 }
 
 function nonEmptyString(key: string) {
@@ -73,9 +74,11 @@ function buildBaseIngest<const TEvents extends readonly [string, ...string[]]>(e
 function buildOriginIngest<const TEvents extends readonly [string, ...string[]]>(
   events: TEvents,
   hostEvents: readonly string[],
+  serviceEvents: readonly string[] = [],
 ) {
   const { eventSchema, ingestBodyShape, ingestedEventShape } = buildBaseShapes(events);
   const hostEventSet = new Set<string>(hostEvents);
+  const serviceEventSet = new Set<string>(serviceEvents);
 
   const ingestBodySchema = z
     .object({ ...ingestBodyShape, origin: z.unknown().optional() }, { error: "body must be a JSON object" })
@@ -88,7 +91,11 @@ function buildOriginIngest<const TEvents extends readonly [string, ...string[]]>
         });
         return z.NEVER;
       }
-      const origin: TelemetryOrigin = hostEventSet.has(data.event) ? "host" : "enclave";
+      const origin: TelemetryOrigin = hostEventSet.has(data.event)
+        ? "host"
+        : serviceEventSet.has(data.event)
+          ? "service"
+          : "enclave";
       return {
         algorithmId: data.algorithmId,
         runId: data.runId,
@@ -136,5 +143,5 @@ export function createTelemetryIngest<const TEvents extends readonly [string, ..
   events: TEvents,
   options?: TelemetryIngestOptions,
 ) {
-  return options ? buildOriginIngest(events, options.hostEvents) : buildBaseIngest(events);
+  return options ? buildOriginIngest(events, options.hostEvents, options.serviceEvents) : buildBaseIngest(events);
 }

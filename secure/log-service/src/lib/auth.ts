@@ -1,13 +1,11 @@
-import { jwtEnforced, verifyAccessToken } from "./jwt.js";
+import { verifyAccessToken } from "./jwt.js";
 
-// Returns null when the caller may proceed, otherwise the error to report. When jwtEnforced is false the
-// baseline has no verifier, so no token is required.
+// Returns null when the caller may proceed, otherwise the error to report.
 export async function requireEnclaveToken(
   authorization: string | undefined,
   algorithmId: string,
   runId?: string | null,
 ): Promise<string | null> {
-  if (!jwtEnforced) return null;
   if (!authorization?.startsWith("Bearer ")) return "missing bearer token";
 
   const validation = await verifyAccessToken(authorization.slice("Bearer ".length));

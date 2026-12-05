@@ -7,7 +7,7 @@ The table stores **one row per AWS operation**, not per run. Callers (the benchm
 ## Endpoints
 
 - `POST /cost` - a producer posts one event `{algorithmId, runId, eventId, phase, service, operation, quantity, timestamp, detail?}`. `eventId` is a producer-generated UUID; it is part of the sort key so an SQS redelivery overwrites the row instead of double-counting. The handler validates, enqueues, and returns `202` without waiting for DynamoDB.
-- `GET /cost/{algorithmId}` - one algorithm's cost rows. `?runId=` narrows to a run; the JSON response also carries `totalUsd` plus `priceRegion`/`priceAsOf` provenance.
+- `GET /cost/{algorithmId}` - one algorithm's cost rows. `?runId=` narrows to a run; the JSON response also carries `totalUsd` (the sum over the returned page only, not the whole history; page with `nextCursor` and sum client-side for a full total) plus `priceRegion`/`priceAsOf` provenance.
 - `GET /cost` - the whole table.
 
 Both GET routes page via `?cursor=` (the previous response's `nextCursor`) and return at most one page, so a large history cannot overflow the 10 MB API Gateway response cap. They take `?format=csv` (`text/csv`) or default to JSON; on CSV the next-page token rides the `x-next-cursor` response header. CSV columns: `algorithmId,runId,phase,service,operation,quantity,unit,costUsd,timestamp,receivedAt,detail`.

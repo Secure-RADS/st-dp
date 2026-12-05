@@ -1,8 +1,11 @@
 import { request as httpsRequest } from "node:https";
 import { GetParameterCommand, SSMClient } from "@aws-sdk/client-ssm";
+import { requiredEnv } from "@srads/common/env";
 import { parsePdmCountJson } from "@srads/common/run";
 
 const ssm = new SSMClient({});
+const certParam = requiredEnv("PDM_MTLS_CERT_PARAM");
+const keyParam = requiredEnv("PDM_MTLS_KEY_PARAM");
 const COUNT_TIMEOUT_MS = 5000;
 
 interface ClientMaterial {
@@ -22,11 +25,6 @@ async function getParameter(name: string): Promise<string> {
 }
 
 function loadClientMaterial(): Promise<ClientMaterial> {
-  const certParam = process.env.PDM_MTLS_CERT_PARAM;
-  const keyParam = process.env.PDM_MTLS_KEY_PARAM;
-  if (!certParam || !keyParam) {
-    throw new Error("PDM mTLS parameter names are not configured");
-  }
   material ??= Promise.all([getParameter(certParam), getParameter(keyParam)]).then(([cert, key]) => ({
     cert,
     key,

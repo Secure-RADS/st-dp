@@ -2,6 +2,7 @@ import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import { DynamoDBDocumentClient, PutCommand } from "@aws-sdk/lib-dynamodb";
 import { CostPhase, costEvent, recordRequest } from "@srads/common/cost";
 import { requiredEnv } from "@srads/common/env";
+import { jsonResponse } from "@srads/common/http";
 import { emitEvent } from "@srads/common/log";
 import type { APIGatewayProxyHandlerV2 } from "aws-lambda";
 import { fetchRunAttestation } from "../lib/attestation.js";
@@ -11,10 +12,6 @@ const ddb = DynamoDBDocumentClient.from(new DynamoDBClient({}));
 const table = requiredEnv("RUN_RESULTS_TABLE");
 const verifierAttestHost = requiredEnv("VERIFIER_ATTEST_HOST");
 const verifierAttestPin = requiredEnv("VERIFIER_ATTEST_PUBKEY_SHA256");
-
-function jsonResponse(statusCode: number, body: unknown) {
-  return { statusCode, headers: { "content-type": "application/json" }, body: JSON.stringify(body) };
-}
 
 // A DynamoDB failure returns 500 so the enclave's webhook retry tries again.
 export const handler: APIGatewayProxyHandlerV2 = async (event) => {
