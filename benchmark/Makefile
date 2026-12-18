@@ -16,13 +16,14 @@ GRAFANA_COMPOSE := grafana/docker-compose.yml
 
 WRANGLER ?= npx --yes wrangler@4
 
-.PHONY: help seed run export report site site-deploy dashboard-up dashboard-load dashboard-down all
+.PHONY: help seed run export plots report site site-deploy dashboard-up dashboard-load dashboard-down all
 
 help:
 	@echo "benchmark targets:"
 	@echo "  make seed      # generate dataset, upload algorithms, BatchWrite PDM"
 	@echo "  make run       # size sweep only (override REPS= TREES=)"
 	@echo "  make export    # results/raw/ -> phase-timings.csv"
+	@echo "  make plots     # phase-timings.csv -> results/figures/*.png"
 	@echo "  make report    # export + render + deploy the dashboard site"
 	@echo "  make site      # render the Grafana dashboard -> results/site/index.html"
 	@echo "  make site-deploy # publish results/site to Cloudflare Workers"
@@ -35,6 +36,7 @@ help:
 	@echo "  make seed"
 	@echo "  make run REPS=1"
 	@echo "  make run TREES=rads REPS=2"
+	@echo "  make export && make plots"
 	@echo "  make export && make site"
 	@echo "  make all REPS=3"
 
@@ -46,6 +48,9 @@ run:
 
 export:
 	uv run python -m export
+
+plots:
+	uv run python -m plot $(PLOT_FLAGS)
 
 report: export site-deploy
 

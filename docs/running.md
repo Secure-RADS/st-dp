@@ -55,6 +55,7 @@ make secure-rads-seed                      # generate and seed all datasets
 make secure-rads-run-all WEBHOOK_URL=...   # run all samples
 make benchmark                             # Exp1/Exp2 size sweep (override REPS= TREES= …)
 make benchmark-report                      # export sweep CSV, render + deploy the dashboard site
+make benchmark-plots                       # generate static matplotlib paper figures (PNG)
 make benchmark-dashboard                   # start the local Grafana dashboard
 make benchmark-site                        # generate the static dashboard
 make benchmark-site-deploy                 # publish it to Cloudflare Workers
