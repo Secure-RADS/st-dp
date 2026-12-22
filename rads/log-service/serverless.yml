@@ -22,8 +22,25 @@ provider:
             - dynamodb:Scan
           Resource:
             - !GetAtt SubjectAccessTable.Arn
+        - Effect: Allow
+          Action:
+            - dynamodb:UpdateItem
+          Resource:
+            - !GetAtt SubjectAccessRunTable.Arn
+        - Effect: Allow
+          Action:
+            - sqs:SendMessage
+            - sqs:ReceiveMessage
+            - sqs:DeleteMessage
+            - sqs:GetQueueAttributes
+            - sqs:ChangeMessageVisibility
+          Resource:
+            - !GetAtt SubjectAccessQueue.Arn
+            - !GetAtt SubjectAccessDeadLetterQueue.Arn
   environment:
     SUBJECT_ACCESS_TABLE: !Ref SubjectAccessTable
+    SUBJECT_ACCESS_RUN_TABLE: !Ref SubjectAccessRunTable
+    SUBJECT_ACCESS_QUEUE_URL: !Ref SubjectAccessQueue
 
 functions:
   subjectAccessIngest:
@@ -33,6 +50,17 @@ functions:
       - httpApi:
           method: POST
           path: /subject-access
+  # Each invocation writes 25-row chunks in sequence. Two at a time, the ESM minimum, stay near the 4,000 writes/s
+  # an on-demand table sustains without a higher previous peak.
+  subjectAccessWorker:
+    handler: src/handlers/subjectAccessWorker.handler
+    timeout: 60
+    events:
+      - sqs:
+          arn: !GetAtt SubjectAccessQueue.Arn
+          batchSize: 2
+          maximumConcurrency: 2
+          functionResponseType: ReportBatchItemFailures
   subjectAccessBySubject:
     handler: src/handlers/subjectAccessBySubject.handler
     events:
@@ -79,8 +107,45 @@ resources:
           - AttributeName: Sk
             KeyType: RANGE
 
+    # One marker per logged run. Kept out of SubjectAccessTable so the authority scan returns only access rows.
+    SubjectAccessRunTable:
+      Type: AWS::DynamoDB::Table
+      Properties:
+        TableName: rads-subject-access-runs
+        BillingMode: PAY_PER_REQUEST
+        AttributeDefinitions:
+          - AttributeName: AlgorithmId
+            AttributeType: S
+          - AttributeName: RunId
+            AttributeType: S
+        KeySchema:
+          - AttributeName: AlgorithmId
+            KeyType: HASH
+          - AttributeName: RunId
+            KeyType: RANGE
+
+    # Six times the worker timeout, as AWS recommends for Lambda event sources.
+    SubjectAccessQueue:
+      Type: AWS::SQS::Queue
+      Properties:
+        QueueName: rads-subject-access
+        VisibilityTimeout: 360
+        RedrivePolicy:
+          deadLetterTargetArn: !GetAtt SubjectAccessDeadLetterQueue.Arn
+          maxReceiveCount: 5
+
+    SubjectAccessDeadLetterQueue:
+      Type: AWS::SQS::Queue
+      Properties:
+        QueueName: rads-subject-access-dlq
+        MessageRetentionPeriod: 1209600
+
   Outputs:
     SubjectAccessTableName:
       Value: !Ref SubjectAccessTable
+    SubjectAccessQueueUrl:
+      Value: !Ref SubjectAccessQueue
+    SubjectAccessDeadLetterQueueUrl:
+      Value: !Ref SubjectAccessDeadLetterQueue
     ApiRegionalDomainName:
       Value: !GetAtt ApiCustomDomain.RegionalDomainName
