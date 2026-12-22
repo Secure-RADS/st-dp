@@ -189,23 +189,20 @@ To redraw the figures from the committed measurements without calling AWS, run o
 
 ## Citation
 
-The conference paper describing this implementation is accepted and not yet published. Its citation
-will replace the one below when it is.
-
-Until then, cite the earlier conceptual design of the architecture,
-[Technical Framework to Ensure Data Subject's Rights in GDPR: A Conceptual Design](https://doi.org/10.1145/3727166.3727190)
-(ACSW 2025). It covers the design, not this implementation or its measurements.
+This repository accompanies the following paper, accepted for presentation at AISC 2027 (part of
+ACSW 2027) and publication in the ACM proceedings. Machine-readable metadata is in
+[`CITATION.cff`](CITATION.cff) and will be updated with the DOI, proceedings title, and page
+numbers once published.
 
 ```bibtex
-@inproceedings{najdi2025technical,
-  author    = {Najdi, Arwa and Athauda, Rukshan and Bandara, Herath Mudiyanselage Nelanga Dilum and Luo, Suhuai},
-  title     = {Technical Framework to Ensure Data Subject's Rights in {GDPR}: A Conceptual Design},
-  booktitle = {Proceedings of the 2025 Australasian Computer Science Week},
-  series    = {ACSW 2025},
-  pages     = {40--47},
-  year      = {2025},
-  publisher = {ACM},
-  doi       = {10.1145/3727166.3727190}
+@inproceedings{najdi2027stdp,
+  author    = {Najdi, Arwa and Disansa, Belpa Gamage Ranuga and Athauda, Rukshan Indika and Bandara, Herath Mudiyanselage Nelanga Dilum and Luo, Suhuai},
+  title     = {A Secure Computing Environment that supports Principle of Transparency in General Data Protection Regulation (GDPR) for consent-centric workflows},
+  booktitle = {Proceedings of the Australasian Information Security Conference (AISC 2027), Australasian Computer Science Week (ACSW 2027)},
+  year      = {2027},
+  month     = feb,
+  publisher = {Association for Computing Machinery},
+  note      = {Accepted; to appear}
 }
 ```
 
