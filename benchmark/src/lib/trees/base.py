@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import subprocess
 from abc import ABC, abstractmethod
+from functools import cache
 from typing import TYPE_CHECKING, ClassVar
 
 from lib import config, http
@@ -25,7 +26,9 @@ class TreeHarness(ABC):
         self._execution = execution_url
         self._webhook = result_webhook_url
 
+    # Cached per process: one benchmark run shares a build, and the next run always builds again.
     @staticmethod
+    @cache
     def build_sample_tar(tree: Tree) -> Path:
         tree_dir = "secure" if tree is Tree.SECURE_RADS else str(tree)
         tar_path = BUILD_DIR / f"{tree}-{config.TRIAL_SAMPLE}.tar"
