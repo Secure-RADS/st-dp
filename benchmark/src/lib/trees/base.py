@@ -30,15 +30,6 @@ class TreeHarness(ABC):
         tree_dir = "secure" if tree is Tree.SECURE_RADS else str(tree)
         tar_path = BUILD_DIR / f"{tree}-{config.TRIAL_SAMPLE}.tar"
         context = REPO_ROOT / tree_dir / "samples" / config.TRIAL_SAMPLE
-        # Rebuild when source is newer than the cached tar (stale cache overwrote a good EIF once).
-        if tar_path.exists():
-            tar_mtime = tar_path.stat().st_mtime
-            newest_src = max(
-                (p.stat().st_mtime for p in context.rglob("*") if p.is_file()),
-                default=0.0,
-            )
-            if newest_src <= tar_mtime:
-                return tar_path
         BUILD_DIR.mkdir(parents=True, exist_ok=True)
         tag = f"bench-{tree}-{config.TRIAL_SAMPLE}:local"
         subprocess.run(
