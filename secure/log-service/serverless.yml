@@ -52,8 +52,7 @@ functions:
   subjectAccessIngest:
     handler: src/handlers/subjectAccessIngest.handler
     timeout: 29
-  # Each invocation writes 25-row chunks in sequence. Two at a time, the ESM minimum, stay near the 4,000 writes/s
-  # an on-demand table sustains without a higher previous peak.
+  # Two at a time is the ESM minimum. It writes about 7,800 rows/s; a new on-demand table starts at 4,000/s.
   subjectAccessWorker:
     handler: src/handlers/subjectAccessWorker.handler
     timeout: 60

@@ -16,9 +16,9 @@ The public domain carries the subject-access write and read paths:
 
 The body is gzip-compressed JSON, `{algorithmId, runId, dataSubjectIds, timestamp}`, sent as `Content-Type: application/gzip` with every data subject of the run in one request. HTTP APIs base64-encode a body by content type, and the handler decodes and decompresses it.
 
-The ids are split into SQS messages of up to 1,000 and sent with `SendMessageBatch`. Entries SQS reports as `Failed` are re-sent. The handler returns `202` only once every message is queued, so rows appear shortly after the run rather than before it ends. A 150K-subject run needs about 40 s at 4,000 writes/s.
+The ids are split into SQS messages of up to 1,000 and sent with `SendMessageBatch`. Entries SQS reports as `Failed` are re-sent. The handler returns `202` only once every message is queued, so rows appear shortly after the run rather than before it ends. A 150K-subject run took about 20 to 30 s to drain.
 
-`subjectAccessWorker` consumes the queue and writes the rows in 25-item `BatchWriteItem` chunks, re-sending `UnprocessedItems` with backoff. It runs with `batchSize` 2, `maximumConcurrency` 2, `ReportBatchItemFailures`, a 60 s timeout, and a 360 s visibility timeout. Chunks are written in sequence, so concurrency is what paces table writes. An on-demand table sustains 4,000 writes/s until it has seen a higher peak.
+`subjectAccessWorker` consumes the queue and writes the rows in 25-item `BatchWriteItem` chunks, re-sending `UnprocessedItems` with backoff. It runs with `batchSize` 2, `maximumConcurrency` 2, `ReportBatchItemFailures`, a 60 s timeout, and a 360 s visibility timeout. Chunks are written in sequence, so concurrency is what paces table writes. Two workers wrote about 7,800 rows/s without throttling on a table that had already seen that load. A new on-demand table starts at 4,000 writes/s, so expect some backoff there.
 
 After 5 receives a message moves to the dead-letter queue, which keeps it for 14 days. No alarm watches that queue. Check the `SubjectAccessDeadLetterQueueUrl` stack output, then redrive the messages once the cause is fixed.
 
