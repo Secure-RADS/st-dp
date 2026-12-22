@@ -30,7 +30,7 @@ Each run has one marker in `SubjectAccessRunTable`, keyed `(AlgorithmId, RunId)`
 
 | Limit | Value |
 | --- | --- |
-| Compressed body | 4.5 MB, about 208K UUIDs. Base64 brings it to Lambda's 6 MB request limit. The client refuses a larger body and reports `subject-access-failed`. |
+| Compressed body | 4.5 MB, about 210K UUIDs. Base64 brings it to Lambda's 6 MB request limit. The client refuses a larger body and reports `subject-access-failed`. |
 | Decompressed body | 16 MiB, `413` above it |
 | Uncompressed body | 1,000 ids, `413` above it |
 

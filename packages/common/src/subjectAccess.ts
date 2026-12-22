@@ -9,7 +9,7 @@ const MAX_MESSAGE_ID_BYTES = 900_000;
 const MAX_BATCH_MESSAGES = 10;
 const MAX_BATCH_BYTES = 1_048_576;
 
-// The largest compressed body Lambda accepts (about 208K UUIDs) expands to about 8.1 MB.
+// The largest compressed body Lambda accepts (about 210K UUIDs) expands to about 8.1 MB.
 const MAX_DECOMPRESSED_BYTES = 16 * 1024 * 1024;
 const GZIP_MAGIC = Buffer.from([0x1f, 0x8b]);
 // DynamoDB partition key limit.

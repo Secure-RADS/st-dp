@@ -19,7 +19,7 @@ const (
 	// Caps what a log-service outage can add to a run, across all attempts.
 	subjectAccessDeadline = 60 * time.Second
 	subjectAccessAttempts = 3
-	// API Gateway base64-encodes the body, so 4.5 MB reaches Lambda's 6 MB request limit. About 208K UUIDs.
+	// API Gateway base64-encodes the body, so 4.5 MB reaches Lambda's 6 MB request limit. About 210K UUIDs.
 	subjectAccessMaxBody = 4_500_000
 )
 
