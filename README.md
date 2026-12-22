@@ -2,8 +2,8 @@
 
 Research proof of concept of the Secure Computing Environment (SCE) in the Secure and Transparent Data
 Processing (ST-DP) architecture on AWS Nitro Enclaves, with the fully trusted RADS baseline included
-alongside it for comparison. It accompanies a research paper that is not published yet; citation
-details will be added with the publication.
+alongside it for comparison. It accompanies the paper accepted at AISC 2027 (ACSW 2027); see
+[Citation](#citation).
 
 A Data Controller's algorithm runs inside an attested enclave over a data subject's personal data, so
 the data is processed without the Data Controller ever seeing it. RADS is the baseline; Secure-RADS
@@ -119,5 +119,19 @@ contributions.
 
 ## Citation
 
-The paper this work supports is not published yet. Citation details, and a `CITATION.cff`, will be
-added when it is.
+This repository accompanies the following paper, accepted for presentation at AISC 2027 (part of
+ACSW 2027) and publication in the ACM proceedings. Machine-readable metadata is in
+[`CITATION.cff`](CITATION.cff) and will be updated with the DOI, proceedings title, and page
+numbers once published.
+
+```bibtex
+@inproceedings{najdi2027stdp,
+  author    = {Najdi, Arwa and Disansa, Belpa Gamage Ranuga and Athauda, Rukshan Indika and Bandara, Herath Mudiyanselage Nelanga Dilum and Luo, Suhuai},
+  title     = {A Secure Computing Environment that supports Principle of Transparency in General Data Protection Regulation (GDPR) for consent-centric workflows},
+  booktitle = {Proceedings of the Australasian Information Security Conference (AISC 2027), Australasian Computer Science Week (ACSW 2027)},
+  year      = {2027},
+  month     = feb,
+  publisher = {Association for Computing Machinery},
+  note      = {Accepted; to appear}
+}
+```

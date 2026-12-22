@@ -1,0 +1,54 @@
+cff-version: 1.2.0
+title: ST-DP
+message: "If you use this software, please cite the accompanying paper."
+type: software
+authors:
+  - given-names: Arwa
+    family-names: Najdi
+    affiliation: "The University of Newcastle, Australia; Faculty of Computers and Information Technology, University of Tabuk, Tabuk 47512, Saudi Arabia"
+  - given-names: Belpa Gamage Ranuga
+    family-names: Disansa
+    affiliation: "Informatics Institute of Technology (IIT), Sri Lanka"
+  - given-names: Rukshan Indika
+    family-names: Athauda
+    affiliation: "The University of Newcastle, Australia"
+  - given-names: Herath Mudiyanselage Nelanga Dilum
+    family-names: Bandara
+    affiliation: "CSIRO's Data61, Australia"
+  - given-names: Suhuai
+    family-names: Luo
+    affiliation: "The University of Newcastle, Australia"
+repository-code: "https://github.com/Secure-RADS/st-dp"
+license: Apache-2.0
+keywords:
+  - General Data Protection Regulation (GDPR)
+  - Transparency
+  - Data privacy
+  - Trusted Execution Environment (TEE)
+  - Data control
+preferred-citation:
+  type: conference-paper
+  title: "A Secure Computing Environment that supports Principle of Transparency in General Data Protection Regulation (GDPR) for consent-centric workflows"
+  authors:
+    - given-names: Arwa
+      family-names: Najdi
+      affiliation: "The University of Newcastle, Australia; Faculty of Computers and Information Technology, University of Tabuk, Tabuk 47512, Saudi Arabia"
+    - given-names: Belpa Gamage Ranuga
+      family-names: Disansa
+      affiliation: "Informatics Institute of Technology (IIT), Sri Lanka"
+    - given-names: Rukshan Indika
+      family-names: Athauda
+      affiliation: "The University of Newcastle, Australia"
+    - given-names: Herath Mudiyanselage Nelanga Dilum
+      family-names: Bandara
+      affiliation: "CSIRO's Data61, Australia"
+    - given-names: Suhuai
+      family-names: Luo
+      affiliation: "The University of Newcastle, Australia"
+  year: 2027
+  month: 2
+  status: in-press
+  conference:
+    name: "Australasian Information Security Conference (AISC 2027), Australasian Computer Science Week (ACSW 2027)"
+  publisher:
+    name: "Association for Computing Machinery"
