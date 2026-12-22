@@ -26,7 +26,6 @@ class TreeHarness(ABC):
         self._execution = execution_url
         self._webhook = result_webhook_url
 
-    # Cached per process: one benchmark run shares a build, and the next run always builds again.
     @staticmethod
     @cache
     def build_sample_tar(tree: Tree) -> Path:
