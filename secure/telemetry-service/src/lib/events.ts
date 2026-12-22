@@ -7,6 +7,7 @@ const ENCLAVE_EVENTS = [
   "records-decrypted",
   "records-stored-locally",
   "dc-app-completed",
+  "subject-access-failed",
   "output-sent",
   "run-failed",
 ] as const;

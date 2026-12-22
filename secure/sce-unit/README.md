@@ -14,5 +14,6 @@ compromised host from forging a result.
 
 PDM returns a standalone `dataSubjectIds` list aligned with the records. sce-unit
 keeps those ids in memory, writes `records.json` without them, and after a
-successful DC app run posts the list to log-service `POST /subject-access` with
-its attested token. Run-timeline events go to telemetry-service instead, without a token. The DC app never sees subject ids.
+successful DC app run posts the whole list to log-service `POST /subject-access` as
+one gzip request with its attested token. It makes up to 3 attempts within 60 s. A
+failure does not fail the run; it emits `subject-access-failed`. Run-timeline events go to telemetry-service instead, without a token. The DC app never sees subject ids.

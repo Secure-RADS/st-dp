@@ -39,6 +39,23 @@ emit_event() {
     -d @/tmp/checkpoint.json >/dev/null || true
 }
 
+# The instance log is lost on termination, so a failed subject-access write is reported to telemetry-service. Built
+# without the helper binary so an outdated or missing one is reported too.
+emit_subject_access_failed() {
+  local detail
+  detail=$(printf '%s' "$1" | python3 -c 'import json, sys; print(json.dumps({"error": sys.stdin.read()[-1024:]}))')
+  curl -sS --max-time 5 -X POST "https://$TELEMETRY_HOST/events" -H 'content-type: application/json' \
+    -d "{\"algorithmId\":\"$ALGORITHM_ID\",\"runId\":\"$RUN_ID\",\"event\":\"subject-access-failed\",\"timestamp\":\"$(date -u +%Y-%m-%dT%H:%M:%S.%NZ)\",\"detail\":$detail}" >/dev/null || true
+}
+
+# DSAR trail: every data subject of the run goes to log-service in one request. A failure never fails the run.
+log_subject_access() {
+  local output
+  output=$(printf '%s' "$SUBJECT_IDS" | "$TOOLS_BIN" subject-access "https://$LOG_HOST/subject-access" "$ALGORITHM_ID" "$RUN_ID" 2>&1) && return 0
+  echo "subject-access logging failed: $output" >&2
+  emit_subject_access_failed "$output"
+}
+
 # Deliver the run outcome, log the terminal event, and terminate the instance.
 finish() {
   STATUS=$?
@@ -88,8 +105,8 @@ emit_event records-stored-locally
 # The app reads /data/records.json and writes /data/result.json; stdout is the diagnostic fallback.
 # Capped to the secure-rads enclave allocation (1 vCPU / 2048 MiB) so both trees get the same compute.
 docker run --rm --cpus {{.CPUCount}} --memory {{.MemoryMiB}}m -v "$RUN_DIR:/data" -e RECORDS_PATH=/data/records.json -e RESULT_PATH=/data/result.json "$IMAGE" > "$OUTPUT_FILE"
-# DSAR trail: log the data subjects only after the DC app produced a result. Best-effort.
+# Log the data subjects only after the DC app produced a result.
 if [ -s "$RESULT_FILE" ]; then
-  printf '%s' "$SUBJECT_IDS" | "$TOOLS_BIN" subject-access "https://$LOG_HOST/subject-access" "$ALGORITHM_ID" "$RUN_ID" || true
+  log_subject_access || true
 fi
 emit_event compute-completed
