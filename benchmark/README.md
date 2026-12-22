@@ -2,7 +2,7 @@
 
 End-to-end Exp1/Exp2 size sweep: `rads` (baseline) vs `secure-rads` (Nitro enclave) on the trial-eligibility algorithm over a shared e-health dataset.
 
-One algorithm id is reused across sizes. `make seed` generates the dataset, uploads both algorithm images, and BatchWrites the same JSON into both trees. `make run` then executes each size with a fetch `size` limit. Sizes come from `TRIAL_SIZES` in `src/lib/config.py` (10k..150k step 10k; not a CLI override). Sizes run in ascending order; for each size both trees launch together, then the next size starts.
+One algorithm id is reused across sizes. `make seed` generates the dataset, uploads both algorithm images, and BatchWrites the same JSON into both trees. `make run` rebuilds and re-registers both algorithm images, then executes each size with a fetch `size` limit. Sizes come from `TRIAL_SIZES` in `src/lib/config.py` (10k..150k step 10k; not a CLI override). Sizes run in ascending order; for each size both trees launch together, then the next size starts.
 
 Use [Devbox](https://www.jetify.com/docs/devbox/) from the repo root so AWS hits the local `.aws/` credentials and `ap-southeast-2` (`devbox shell` / `devbox run …`).
 
@@ -12,7 +12,7 @@ From `benchmark/`:
 
 ```sh
 make seed      # generate + upload + BatchWrite PDM
-make run       # size sweep only (needs a prior seed, or existing PDM rows)
+make run       # rebuild + register the algorithm, then size sweep (needs a prior seed, or existing PDM rows)
 make export    # results/raw/ -> phase-timings.csv
 make plots     # phase-timings.csv -> results/figures/*.png
 make report    # export + render + deploy the dashboard site
@@ -49,7 +49,7 @@ Typical iteration: `make seed` once, then `make run REPS=1` / `make report` whil
 - Devbox + repo `.aws/credentials` (not the global AWS root profile)
 - Both trees deployed (registry, PDM, execution, log, cost, result-consumer; secure-rads also needs CSAV, verifier, and kms-service)
 - CSAV host running (`make up` / `make secure-rads-ready` from the repo root)
-- Docker (arm64) for the sample algorithm image on first upload
+- Docker (arm64) for the sample algorithm image, built before every `seed` and `run`
 - `uv` (Python); `bun` for `../seeding` generate/seed
 
 Executors run on `c6g.large` on both trees. Secure-rads allocates a 1 vCPU / 2048 MiB enclave, and rads runs its container with `--cpus 1 --memory 2048m` so both trees give the algorithm the same compute.
@@ -74,7 +74,7 @@ Only one instance per tree runs at a time, so the vCPU quota is not the constrai
 
 Seed overwrites matching `(AlgorithmId, RecordId)` keys; it does not delete orphan rows from an older larger seed. Use BatchWrite via `seed-rads` / `seed-secure-rads` only — not DynamoDB ImportTable / S3 import.
 
-Sample image tarballs are cached under `benchmark/build/`. The cache is invalidated when any file under the sample directory is newer than the tar; delete `benchmark/build/*.tar` manually if a rebuild is needed without a source mtime change.
+The sample images are built and registered once per invocation and never reused by a later one. `make all` seeds and sweeps on the same build; `make seed` and `make run` each build their own. For secure-rads this also rebuilds the EIF with the SCE unit from the last deployed registry image; local SCE unit changes need a deploy first. Unchanged layers come from the Docker build cache. Tarballs are written to `benchmark/build/`.
 
 ## Run without Make
 

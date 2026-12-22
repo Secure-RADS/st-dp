@@ -21,7 +21,7 @@ WRANGLER ?= npx --yes wrangler@4
 help:
 	@echo "benchmark targets:"
 	@echo "  make seed      # generate dataset, upload algorithms, BatchWrite PDM"
-	@echo "  make run       # size sweep only (override REPS= TREES=)"
+	@echo "  make run       # rebuild + register the algorithm, then size sweep (override REPS= TREES=)"
 	@echo "  make export    # results/raw/ -> phase-timings.csv"
 	@echo "  make plots     # phase-timings.csv -> results/figures/*.png"
 	@echo "  make report    # export + render + deploy the dashboard site"
@@ -79,4 +79,6 @@ dashboard-load:
 dashboard-down:
 	docker compose -f $(GRAFANA_COMPOSE) down
 
-all: seed run report
+all:
+	uv run python -m execute --reps $(REPS) $(TREE_FLAGS)
+	$(MAKE) report
