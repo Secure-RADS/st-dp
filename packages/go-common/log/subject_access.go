@@ -37,8 +37,11 @@ func (e *subjectAccessRejectedError) Error() string {
 // SendSubjectAccess records every data subject of a run in one gzip request. Each attempt sends the same bytes, so
 // log-service treats a repeat as a resend rather than a second access.
 func (c *Client) SendSubjectAccess(algorithmID, runID string, dataSubjectIDs []string) error {
-	if c == nil || c.Host == "" || len(dataSubjectIDs) == 0 {
+	if len(dataSubjectIDs) == 0 {
 		return nil
+	}
+	if c == nil || c.Host == "" {
+		return errors.New("log-service host is not configured")
 	}
 
 	body, err := subjectAccessBody(algorithmID, runID, dataSubjectIDs)

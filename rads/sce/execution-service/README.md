@@ -40,8 +40,8 @@ PDM returns a standalone `dataSubjectIds` list aligned with the records. The fet
 on stdout, userdata holds them in a shell variable, and `records.json` stays `{recordId, data}`. After a
 successful `docker run`, the executor pipes the list to `rads-host-tools subject-access`, which posts it to
 log-service `POST /subject-access` as one gzip request, so the DC app never sees subject ids. It makes up to 3
-attempts within 60 s. A failure, including an outdated or missing binary, does not fail the run; userdata posts
-`subject-access-failed` with the error.
+attempts within 60 s. A failure, including an outdated or missing binary, fails the run: userdata posts
+`subject-access-failed` and delivers `exit:1` with the error instead of the computed result.
 
 ## Deployment
 

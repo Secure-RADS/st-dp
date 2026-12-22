@@ -42,18 +42,20 @@ emit_event() {
 # The instance log is lost on termination, so a failed subject-access write is reported to telemetry-service. Built
 # without the helper binary so an outdated or missing one is reported too.
 emit_subject_access_failed() {
-  local detail
-  detail=$(printf '%s' "$1" | python3 -c 'import json, sys; print(json.dumps({"error": sys.stdin.read()[-1024:]}))')
   curl -sS --max-time 5 -X POST "https://$TELEMETRY_HOST/events" -H 'content-type: application/json' \
-    -d "{\"algorithmId\":\"$ALGORITHM_ID\",\"runId\":\"$RUN_ID\",\"event\":\"subject-access-failed\",\"timestamp\":\"$(date -u +%Y-%m-%dT%H:%M:%S.%NZ)\",\"detail\":$detail}" >/dev/null || true
+    -d "{\"algorithmId\":\"$ALGORITHM_ID\",\"runId\":\"$RUN_ID\",\"event\":\"subject-access-failed\",\"timestamp\":\"$(date -u +%Y-%m-%dT%H:%M:%S.%NZ)\",\"detail\":$1}" >/dev/null || true
 }
 
-# DSAR trail: every data subject of the run goes to log-service in one request. A failure never fails the run.
+# DSAR trail: every data subject of the run goes to log-service in one request. On failure the error
+# replaces the computed result.
 log_subject_access() {
-  local output
+  local output failure
   output=$(printf '%s' "$SUBJECT_IDS" | "$TOOLS_BIN" subject-access "https://$LOG_HOST/subject-access" "$ALGORITHM_ID" "$RUN_ID" 2>&1) && return 0
   echo "subject-access logging failed: $output" >&2
-  emit_subject_access_failed "$output"
+  failure=$(printf '%s' "$output" | python3 -c 'import json, sys; print(json.dumps({"error": "log subject access: " + sys.stdin.read()[-1024:]}))')
+  printf '%s\n' "$failure" > "$RESULT_FILE"
+  emit_subject_access_failed "$failure"
+  return 1
 }
 
 # Deliver the run outcome, log the terminal event, and terminate the instance.
@@ -107,6 +109,6 @@ emit_event records-stored-locally
 docker run --rm --cpus {{.CPUCount}} --memory {{.MemoryMiB}}m -v "$RUN_DIR:/data" -e RECORDS_PATH=/data/records.json -e RESULT_PATH=/data/result.json "$IMAGE" > "$OUTPUT_FILE"
 # Log the data subjects only after the DC app produced a result.
 if [ -s "$RESULT_FILE" ]; then
-  log_subject_access || true
+  log_subject_access || exit 1
 fi
 emit_event compute-completed
