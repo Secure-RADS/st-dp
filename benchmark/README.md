@@ -109,8 +109,6 @@ make report    # export, then render and deploy the static dashboard site
 
 `export` also reads `GET /cost/{algorithmId}?runId=` and adds per-service (`ec2_cost_usd`, `dynamodb_cost_usd`, `s3_cost_usd`, `sqs_cost_usd`, `lambda_cost_usd`, `apigateway_cost_usd`) and `total_cost_usd` columns. These are list-price estimates, not the bill - see [`../docs/cost-service.md`](../docs/cost-service.md). Cost rows land asynchronously via SQS, so run `export` after the sweep has settled.
 
-`subject_access_failed` is `1` for a run that emitted `subject-access-failed`, and `export` lists those runs in a warning. It does not cover messages that reach the log-service dead-letter queue later, or EIFs built before the event existed.
-
 To export one sweep only, move other `results/raw/sweep-*.json` files aside first. Drop or re-run failed reps (`error` in raw JSON, or PDM 500s) before treating the CSV as final.
 
 ### Static paper figures (matplotlib)
