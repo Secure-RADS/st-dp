@@ -79,4 +79,7 @@ dashboard-load:
 dashboard-down:
 	docker compose -f $(GRAFANA_COMPOSE) down
 
-all: seed run report
+# One process for seed and sweep, so both use the same algorithm build.
+all:
+	uv run python -m execute --reps $(REPS) $(TREE_FLAGS)
+	$(MAKE) report

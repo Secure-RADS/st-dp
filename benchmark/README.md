@@ -74,7 +74,7 @@ Only one instance per tree runs at a time, so the vCPU quota is not the constrai
 
 Seed overwrites matching `(AlgorithmId, RecordId)` keys; it does not delete orphan rows from an older larger seed. Use BatchWrite via `seed-rads` / `seed-secure-rads` only — not DynamoDB ImportTable / S3 import.
 
-The sample images are built and registered before every sweep, so a sweep never reuses an older algorithm. For secure-rads this also rebuilds the EIF with the SCE unit from the last deployed registry image; local SCE unit changes need a deploy first. Unchanged layers come from the Docker build cache. Tarballs are written to `benchmark/build/`.
+The sample images are built and registered once per invocation and never reused by a later one. `make all` seeds and sweeps on the same build; `make seed` and `make run` each build their own. For secure-rads this also rebuilds the EIF with the SCE unit from the last deployed registry image; local SCE unit changes need a deploy first. Unchanged layers come from the Docker build cache. Tarballs are written to `benchmark/build/`.
 
 ## Run without Make
 
