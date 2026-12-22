@@ -16,7 +16,7 @@ browser -> GET https://pdm.sr.secure-rads.org/subject/{dataSubjectId}
 
 The authority view reads `telemetry.sr.secure-rads.org` for run timelines (`/logs`) and `log.sr.secure-rads.org` for the subject-access trail (`/subject-access`). Both APIs send permissive CORS headers (`httpApi.cors: true` in each `serverless.yml`).
 
-`sce-unit` records a subject-access entry (algorithm, run, timestamp, data subject) after a successful DC app run, using the data subject ids PDM returned for that run, so the trail reflects runs that actually reached the application.
+`sce-unit` records a subject-access entry (algorithm, run, timestamp, data subject) after a successful DC app run, using the data subject ids PDM returned for that run, so the trail reflects runs that actually reached the application. Entries are written from a queue and appear shortly after the run ends.
 
 ## Configuration
 

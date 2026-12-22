@@ -88,7 +88,7 @@ Input:
 20 wait for nsjail exit
 21 output ← read /data/result.json
 22 emit dc-app-completed               // on success, else run-failed
-23 on success: POST subject IDs to log-service /subject-access   // DSAR trail, bearer token from attestation
+23 on success: POST gzip(all subject IDs) to log-service /subject-access   // DSAR trail, bearer token from attestation; 202 once queued, rows land shortly after; on failure emit subject-access-failed
 24 SIGN result                         // signature key registered at attestation
 25 SEND signed envelope to webhook      // CA-verified TLS via vsock :8006; retry transport/429/5xx only
 26 emit output-sent
