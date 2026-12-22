@@ -1,6 +1,5 @@
-import https from "node:https";
 import { createLocalJWKSet, jwtVerify } from "jose";
-import { pinnedServerIdentity } from "./tls.js";
+import { pinnedHttpsGet } from "./tls.js";
 
 interface JsonWebKeySet {
   keys: { kty: string; pub: string; kid: string; alg: string; use: string }[];
@@ -28,34 +27,21 @@ export interface VerifierJwksOptions {
 export function buildVerifierJwksVerifier(
   options: VerifierJwksOptions,
 ): (token: string) => Promise<JwtValidation | null> {
-  const checkServerIdentity = pinnedServerIdentity(options.pubkeySha256, "verifier JWKS server");
-
-  function httpsGet(url: URL): Promise<string> {
-    return new Promise((resolve, reject) => {
-      https
-        .get(url, { rejectUnauthorized: true, checkServerIdentity }, async (res) => {
-          try {
-            const chunks: Buffer[] = [];
-            for await (const chunk of res) chunks.push(chunk as Buffer);
-            if (res.statusCode !== 200) throw new Error(`JWKS fetch returned ${res.statusCode}`);
-            resolve(Buffer.concat(chunks).toString("utf8"));
-          } catch (err) {
-            reject(err);
-          }
-        })
-        .on("error", reject);
-    });
-  }
-
   let jwksCache: Promise<JsonWebKeySet> | undefined;
 
   function fetchJwks(): Promise<JsonWebKeySet> {
     const fetched = (async () => {
-      const parsed: unknown = JSON.parse(await httpsGet(options.url));
+      const res = await pinnedHttpsGet(options.url, options.pubkeySha256, "verifier JWKS server");
+      if (res.status !== 200) throw new Error(`JWKS fetch returned ${res.status}`);
+      const parsed: unknown = JSON.parse(res.body);
       if (!Array.isArray((parsed as { keys?: unknown }).keys)) throw new Error("unexpected JWKS response shape");
       return parsed as JsonWebKeySet;
     })();
     jwksCache = fetched;
+    // A cached rejection would 401 every request for the life of a warm instance; drop it so the next call refetches.
+    fetched.catch(() => {
+      if (jwksCache === fetched) jwksCache = undefined;
+    });
     return fetched;
   }
 

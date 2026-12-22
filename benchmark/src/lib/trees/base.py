@@ -20,9 +20,10 @@ class TreeHarness(ABC):
 
     name: ClassVar[Tree]
 
-    def __init__(self, registry_url: str, execution_url: str) -> None:
+    def __init__(self, registry_url: str, execution_url: str, result_webhook_url: str) -> None:
         self._registry = registry_url
         self._execution = execution_url
+        self._webhook = result_webhook_url
 
     @staticmethod
     def build_sample_tar(tree: Tree) -> Path:
@@ -53,7 +54,7 @@ class TreeHarness(ABC):
             client,
             "POST",
             f"{self._execution}/run",
-            json={"algorithmId": algorithm_id, "size": size},
+            json={"algorithmId": algorithm_id, "size": size, "webhookUrl": self._webhook},
         )
         http.require(status, http.HTTP_ACCEPTED, "/run", body)
 

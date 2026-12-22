@@ -1,28 +1,15 @@
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import { DynamoDBDocumentClient, ScanCommand } from "@aws-sdk/lib-dynamodb";
+import { toCsv } from "@srads/common/csv";
+import { decodeCursor, encodeCursor } from "@srads/common/cursor";
 import { requiredEnv } from "@srads/common/env";
+import { jsonResponse } from "@srads/common/http";
 import type { APIGatewayProxyHandlerV2 } from "aws-lambda";
-import { type CostRow, csvHeaders, toCsv } from "../lib/csv.js";
-import { decodeCursor, encodeCursor, PAGE_SIZE } from "../lib/cursor.js";
+import { COST_COLUMNS, csvHeaders, toRow } from "../lib/csv.js";
+import { PAGE_SIZE } from "../lib/paging.js";
 
 const ddb = DynamoDBDocumentClient.from(new DynamoDBClient({}));
 const table = requiredEnv("COST_TABLE");
-
-function toRow(item: Record<string, unknown>): CostRow {
-  return {
-    algorithmId: item.AlgorithmId as string,
-    runId: item.RunId as string,
-    phase: item.Phase as string,
-    service: item.Service as string,
-    operation: item.Operation as string,
-    quantity: item.Quantity as number,
-    unit: item.Unit as string,
-    costUsd: item.CostUsd as number,
-    timestamp: item.Timestamp as string,
-    receivedAt: item.ReceivedAt as string,
-    detail: item.Detail ?? null,
-  };
-}
 
 // Cursor paging keeps full-table exports below API Gateway's response-size limit.
 export const handler: APIGatewayProxyHandlerV2 = async (event) => {
@@ -33,11 +20,7 @@ export const handler: APIGatewayProxyHandlerV2 = async (event) => {
   if (cursor) {
     exclusiveStartKey = decodeCursor(cursor);
     if (!exclusiveStartKey) {
-      return {
-        statusCode: 400,
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ error: "invalid cursor" }),
-      };
+      return jsonResponse(400, { error: "invalid cursor" });
     }
   }
 
@@ -48,11 +31,7 @@ export const handler: APIGatewayProxyHandlerV2 = async (event) => {
   const nextCursor = result.LastEvaluatedKey ? encodeCursor(result.LastEvaluatedKey) : null;
 
   if (format === "csv") {
-    return { statusCode: 200, headers: csvHeaders(nextCursor), body: toCsv(rows) };
+    return { statusCode: 200, headers: csvHeaders(nextCursor), body: toCsv(rows, COST_COLUMNS) };
   }
-  return {
-    statusCode: 200,
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ events: rows, nextCursor }),
-  };
+  return jsonResponse(200, { events: rows, nextCursor });
 };

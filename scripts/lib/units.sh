@@ -30,7 +30,7 @@ units_rads=(
 declare -A DEPENDS=(
 	[secure/storage]=""
 	[secure/verifier-service]=""
-	[secure/result-consumer]=""
+	[secure/result-consumer]="secure/verifier-service"
 	[secure/log-service]="secure/verifier-service"
 	[secure/telemetry-service]=""
 	[secure/cost-service]=""
@@ -55,7 +55,7 @@ unit_secure_storage() {
 }
 
 unit_secure_result_consumer() {
-	need TELEMETRY_HOST_SECURE_RADS COST_HOST_SECURE_RADS
+	need TELEMETRY_HOST_SECURE_RADS COST_HOST_SECURE_RADS VERIFIER_ATTEST_HOST VERIFIER_PUBKEY_SHA256
 	sls secure/result-consumer --param="region=$region"
 }
 
@@ -240,23 +240,19 @@ unit_rads_registry_service() {
 unit_rads_execution_service() {
 	need EXECUTION_HOST_RADS PDM_HOST_RADS RADS_EXECUTOR_AMI_ID AVAILABILITY_ZONE \
 		LOG_HOST_RADS TELEMETRY_HOST_RADS COST_HOST_RADS
-	local arn images_bucket algorithm_table run_results_table run_results_queue_url \
-		run_results_queue_arn vpc
+	local arn images_bucket algorithm_table run_results_table vpc
 	arn=$(cert_for "$EXECUTION_HOST_RADS")
 	vpc=$(default_vpc)
 	images_bucket=$(stack_output rads-registry-service-dev ImagesBucketName)
 	algorithm_table=$(stack_output rads-registry-service-dev AlgorithmsTableName)
 	run_results_table=$(stack_output rads-result-consumer-dev RunResultsTableName)
-	run_results_queue_url=$(stack_output rads-result-consumer-dev RunResultsQueueUrl)
-	run_results_queue_arn=$(stack_output rads-result-consumer-dev RunResultsQueueArn)
+	run make -C rads/sce/execution-service ship TOOLS_S3_BUCKET="$images_bucket"
 	sls rads/sce/execution-service \
 		--param="region=$region" \
 		--param="vpcId=$vpc" \
 		--param="imagesBucket=$images_bucket" \
 		--param="algorithmTable=$algorithm_table" \
 		--param="runResultsTable=$run_results_table" \
-		--param="runResultsQueueUrl=$run_results_queue_url" \
-		--param="runResultsQueueArn=$run_results_queue_arn" \
 		--param="pdmUrl=https://$PDM_HOST_RADS" \
 		--param="domainName=$EXECUTION_HOST_RADS" \
 		--param="certificateArn=$arn"
@@ -271,11 +267,11 @@ unit_rads_transparency_portal() {
 deploy_unit() {
 	case "$1" in
 	secure/storage) unit_secure_storage ;;
-	secure/result-consumer) unit_secure_result_consumer ;;
 	secure/log-service) unit_secure_log_service ;;
 	secure/telemetry-service) unit_secure_telemetry_service ;;
 	secure/cost-service) unit_secure_cost_service ;;
 	secure/verifier-service) unit_secure_verifier_service ;;
+	secure/result-consumer) unit_secure_result_consumer ;;
 	secure/pdm-service) unit_secure_pdm_service ;;
 	secure/kms-service) unit_secure_kms_service ;;
 	secure/csav) unit_secure_csav ;;

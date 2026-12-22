@@ -1,5 +1,3 @@
-import { stringify } from "csv-stringify/sync";
-
 export interface EventRow {
   algorithmId: string;
   runId: string;
@@ -9,12 +7,22 @@ export interface EventRow {
   detail: unknown;
 }
 
-const COLUMNS = ["algorithmId", "runId", "event", "timestamp", "receivedAt", "detail"];
+export const EVENT_COLUMNS = [
+  "algorithmId",
+  "runId",
+  "event",
+  "timestamp",
+  "receivedAt",
+  "detail",
+] as const satisfies readonly (keyof EventRow)[];
 
-export function toCsv(rows: EventRow[]): string {
-  // detail is an object; flatten it to compact JSON so csv-stringify emits one cell, not [object Object].
-  return stringify(
-    rows.map((row) => ({ ...row, detail: row.detail == null ? "" : JSON.stringify(row.detail) })),
-    { header: true, columns: COLUMNS },
-  );
+export function toRow(item: Record<string, unknown>): EventRow {
+  return {
+    algorithmId: item.AlgorithmId as string,
+    runId: item.RunId as string,
+    event: item.Event as string,
+    timestamp: item.Timestamp as string,
+    receivedAt: item.ReceivedAt as string,
+    detail: item.Detail ?? null,
+  };
 }

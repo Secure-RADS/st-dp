@@ -14,10 +14,14 @@ export interface UserDataValues {
   pdmUrl: string;
   region: string;
   runId: string;
-  runResultsQueueUrl: string;
   s3Bucket: string;
   s3Key: string;
   size?: number;
+  webhookUrl: string;
+}
+
+function shellQuote(value: string): string {
+  return `'${value.replaceAll("'", "'\\''")}'`;
 }
 
 export function userData(values: UserDataValues): string {
@@ -32,10 +36,10 @@ export function userData(values: UserDataValues): string {
     PdmUrl: values.pdmUrl,
     Region: values.region,
     RunId: values.runId,
-    RunResultsQueueUrl: values.runResultsQueueUrl,
     S3Bucket: values.s3Bucket,
     S3Key: values.s3Key,
     Size: values.size?.toString() ?? "",
+    WebhookUrl: shellQuote(values.webhookUrl),
   };
 
   return Object.entries(replacements).reduce(

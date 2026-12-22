@@ -49,7 +49,7 @@ test:
 	go test ./...
 
 run:
-	AWS_REGION=$(REGION) ARTIFACT_BUCKET=$(ARTIFACT_BUCKET) go run .
+	AWS_REGION=$(REGION) ARTIFACT_BUCKET=$(ARTIFACT_BUCKET) DYNAMO_TABLE=$(DYNAMO_TABLE) go run .
 
 clean:
 	rm -f /tmp/registry-service

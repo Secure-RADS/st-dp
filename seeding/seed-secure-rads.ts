@@ -1,5 +1,5 @@
 import { createCipheriv, randomBytes } from "node:crypto";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { CreateKeyCommand, GenerateDataKeyCommand, KMSClient } from "@aws-sdk/client-kms";
 import { GetCommand, PutCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
 import { readDatasetMeta, resolveSeedNames, streamDatasetRecords } from "./lib/datasets";
@@ -51,7 +51,8 @@ async function loadOrCreateDek(algorithmId: string, kmsKeyArn: string): Promise<
     }),
   );
   const dek = Buffer.from(dk.Plaintext);
-  writeFileSync(cache, dek);
+  writeFileSync(cache, dek, { mode: 0o600 });
+  chmodSync(cache, 0o600);
   return dek;
 }
 
@@ -107,7 +108,7 @@ for (const name of resolveSeedNames()) {
   const inflight: Promise<void>[] = [];
 
   const enqueue = async (chunk: Record<string, unknown>[][]) => {
-    const written = await writeAll(client, table, meta.name, chunk);
+    const written = await writeAll(client, table, chunk);
     progress.written += written;
     console.log(`${meta.name}: ${progress.written}/${progress.total ?? "?"}`);
   };

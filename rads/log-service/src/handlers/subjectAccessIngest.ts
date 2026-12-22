@@ -1,6 +1,7 @@
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import { BatchWriteCommand, DynamoDBDocumentClient } from "@aws-sdk/lib-dynamodb";
 import { requiredEnv } from "@srads/common/env";
+import { jsonResponse } from "@srads/common/http";
 import type { APIGatewayProxyHandlerV2 } from "aws-lambda";
 import { retryAsync } from "ts-retry";
 import { parseSubjectAccessBody, toItem } from "../lib/subjectAccess.js";
@@ -11,11 +12,8 @@ const table = requiredEnv("SUBJECT_ACCESS_TABLE");
 
 // DynamoDB BatchWriteItem accepts at most 25 items per request, so oversized batches are chunked.
 const CHUNK = 25;
-const MAX_TRY = 4;
-
-function jsonResponse(statusCode: number, body: unknown) {
-  return { statusCode, headers: { "content-type": "application/json" }, body: JSON.stringify(body) };
-}
+const MAX_TRY = 7;
+const BASE_DELAY_MS = 50;
 
 function chunk<T>(rows: T[], size: number): T[][] {
   const out: T[][] = [];
@@ -23,18 +21,19 @@ function chunk<T>(rows: T[], size: number): T[][] {
   return out;
 }
 
-// Retries only when DynamoDB throttles (partial writes surface as UnprocessedItems, not a rejection). The
-// item key is derived entirely from the payload, so re-sending a chunk overwrites with identical data.
+// Throttled writes come back as UnprocessedItems, not a rejection; only those are re-sent, with jittered
+// exponential backoff as AWS recommends, so a burst of concurrent ingests drains instead of failing.
 async function writeItems(items: Record<string, unknown>[]): Promise<void> {
+  let pending = items;
   await retryAsync(
     async () => {
-      const out = await ddb.send(new BatchWriteCommand({ RequestItems: { [table]: items } }));
-      const unprocessed = out.UnprocessedItems?.[table] ?? [];
-      if (unprocessed.length > 0) {
-        throw new Error(`${unprocessed.length} unprocessed subject-access items`);
+      const out = await ddb.send(new BatchWriteCommand({ RequestItems: { [table]: pending } }));
+      pending = out.UnprocessedItems?.[table] ?? [];
+      if (pending.length > 0) {
+        throw new Error(`${pending.length} unprocessed subject-access items`);
       }
     },
-    { maxTry: MAX_TRY },
+    { maxTry: MAX_TRY, delay: ({ currentTry }) => Math.random() * BASE_DELAY_MS * 2 ** currentTry },
   );
 }
 

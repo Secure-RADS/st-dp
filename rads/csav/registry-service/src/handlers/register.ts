@@ -3,10 +3,11 @@ import { HeadObjectCommand, NotFound, S3Client } from "@aws-sdk/client-s3";
 import { DynamoDBDocumentClient, PutCommand } from "@aws-sdk/lib-dynamodb";
 import { CostPhase, costEvent, recordRequest } from "@srads/common/cost";
 import { requiredEnv } from "@srads/common/env";
+import { jsonResponse } from "@srads/common/http";
 import { emitEvent } from "@srads/common/log";
 import type { APIGatewayProxyHandlerV2 } from "aws-lambda";
 import { RegistryEvent } from "../lib/events.js";
-import { jsonResponse, parseBody } from "../lib/http.js";
+import { parseBody } from "../lib/http.js";
 import { algorithmRequestSchema } from "../lib/schema.js";
 
 const s3 = new S3Client({});

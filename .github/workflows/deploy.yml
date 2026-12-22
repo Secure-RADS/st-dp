@@ -62,6 +62,11 @@ jobs:
         with:
           bun-version: 1.x
 
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: rads/sce/execution-service/host-tools/go.mod
+          cache-dependency-path: rads/sce/execution-service/host-tools/go.*
+
       - name: Write registry trust material
         env:
           REGISTRY_TLS_CERT_B64: ${{ secrets.REGISTRY_TLS_CERT_B64 }}

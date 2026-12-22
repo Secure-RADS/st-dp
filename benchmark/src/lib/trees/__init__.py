@@ -11,8 +11,8 @@ __all__ = ["RadsHarness", "SecureRadsHarness", "Tree", "TreeHarness", "harness_f
 def harness_for(tree: Tree, endpoints: dict[str, str]) -> TreeHarness:
     """Factory: pick the Strategy and wire endpoints once at construction."""
     if tree is Tree.RADS:
-        return RadsHarness(endpoints["registry"], endpoints["execution"])
+        return RadsHarness(endpoints["registry"], endpoints["execution"], endpoints["result_consumer"])
     if tree is Tree.SECURE_RADS:
-        return SecureRadsHarness(endpoints["registry"], endpoints["execution"])
+        return SecureRadsHarness(endpoints["registry"], endpoints["execution"], endpoints["result_consumer"])
     msg = f"unknown tree {tree!r}"
     raise ValueError(msg)

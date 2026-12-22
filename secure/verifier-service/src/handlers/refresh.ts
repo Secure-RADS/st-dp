@@ -1,17 +1,12 @@
 import { CostPhase, recordRequest } from "@srads/common/cost";
 import type { APIGatewayProxyHandlerV2 } from "aws-lambda";
+import { z } from "zod";
 import { refreshAccessToken } from "../lib/tokens.js";
 
-interface RefreshBody {
-  refreshToken: string;
-  runId: string;
-}
-
-function isRefreshBody(body: unknown): body is RefreshBody {
-  if (typeof body !== "object" || body === null) return false;
-  const b = body as Record<string, unknown>;
-  return typeof b.refreshToken === "string" && typeof b.runId === "string";
-}
+const refreshBodySchema = z.object({
+  refreshToken: z.string(),
+  runId: z.string(),
+});
 
 export const handler: APIGatewayProxyHandlerV2 = async (event) => {
   const startedAt = process.hrtime.bigint();
@@ -19,16 +14,18 @@ export const handler: APIGatewayProxyHandlerV2 = async (event) => {
     return { statusCode: 400, body: "missing request body" };
   }
 
-  let body: unknown;
+  let raw: unknown;
   try {
-    body = JSON.parse(event.body);
+    raw = JSON.parse(event.body);
   } catch {
     return { statusCode: 400, body: "invalid JSON" };
   }
 
-  if (!isRefreshBody(body)) {
+  const parsed = refreshBodySchema.safeParse(raw);
+  if (!parsed.success) {
     return { statusCode: 400, body: "expected refreshToken and runId as strings" };
   }
+  const body = parsed.data;
 
   const result = await refreshAccessToken(body.refreshToken, body.runId);
   if (!result) {

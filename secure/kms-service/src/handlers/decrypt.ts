@@ -3,7 +3,9 @@ import { DecryptCommand, KMSClient } from "@aws-sdk/client-kms";
 import { DynamoDBDocumentClient, GetCommand } from "@aws-sdk/lib-dynamodb";
 import { CostPhase, costEvent, recordRequest } from "@srads/common/cost";
 import { requiredEnv } from "@srads/common/env";
+import { jsonResponse } from "@srads/common/http";
 import type { APIGatewayProxyHandlerV2 } from "aws-lambda";
+import { z } from "zod";
 import { verifyAccessToken } from "../lib/jwt.js";
 
 const ddb = DynamoDBDocumentClient.from(new DynamoDBClient({}));
@@ -14,12 +16,16 @@ const dataKeyTable = requiredEnv("DATA_KEY_TABLE");
 // An attestation document is a few KiB; refuse anything that is clearly not one before sending it to KMS.
 const MAX_ATTESTATION_BYTES = 64 * 1024;
 
+const decryptBodySchema = z.object({
+  attestationDocument: z
+    .string()
+    .min(1)
+    .transform((value) => Buffer.from(value, "base64"))
+    .refine((decoded) => decoded.length > 0 && decoded.length <= MAX_ATTESTATION_BYTES),
+});
+
 interface AlgorithmRecord {
   KmsKeyArn?: string;
-}
-
-function jsonResponse(statusCode: number, body: unknown) {
-  return { statusCode, headers: { "content-type": "application/json" }, body: JSON.stringify(body) };
 }
 
 function bearerToken(event: Parameters<APIGatewayProxyHandlerV2>[0]): string | undefined {
@@ -28,16 +34,14 @@ function bearerToken(event: Parameters<APIGatewayProxyHandlerV2>[0]): string | u
 }
 
 function parseAttestation(body: string | undefined): Buffer | undefined {
+  let raw: unknown;
   try {
-    const parsed: unknown = JSON.parse(body ?? "");
-    if (typeof parsed !== "object" || parsed === null) return undefined;
-    const { attestationDocument } = parsed as Record<string, unknown>;
-    if (typeof attestationDocument !== "string" || attestationDocument.length === 0) return undefined;
-    const decoded = Buffer.from(attestationDocument, "base64");
-    return decoded.length > 0 && decoded.length <= MAX_ATTESTATION_BYTES ? decoded : undefined;
+    raw = JSON.parse(body ?? "");
   } catch {
     return undefined;
   }
+  const parsed = decryptBodySchema.safeParse(raw);
+  return parsed.success ? parsed.data.attestationDocument : undefined;
 }
 
 // Unwraps an algorithm's data key on the enclave's behalf. The caller proves its identity with a verifier

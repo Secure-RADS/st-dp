@@ -1,7 +1,7 @@
 include mk/env.mk
 
 .PHONY: env up down status secure-rads rads logs csav-key csav-deploy csav-destroy csav-status csav-up csav-down csav-ssh \
-	benchmark benchmark-report benchmark-seed benchmark-run benchmark-dashboard benchmark-dashboard-down benchmark-site benchmark-site-deploy
+	benchmark benchmark-report benchmark-plots benchmark-seed benchmark-run benchmark-dashboard benchmark-dashboard-down benchmark-site benchmark-site-deploy
 
 env:
 	scripts/derive-env.sh
@@ -29,6 +29,9 @@ benchmark:
 benchmark-report:
 	$(MAKE) -C benchmark report
 
+benchmark-plots:
+	$(MAKE) -C benchmark plots
+
 benchmark-seed:
 	$(MAKE) -C benchmark seed
 
@@ -50,7 +53,7 @@ benchmark-site-deploy:
 logs:
 	@set -u; \
 	pids=""; \
-	for target in registry-logs; do make $$target & pids="$$pids $$!"; done; \
+	for target in registry-logs; do $(MAKE) $$target & pids="$$pids $$!"; done; \
 	for group in $$(aws logs describe-log-groups --region "$(REGION)" --log-group-name-prefix /aws/lambda/ --query 'logGroups[].logGroupName' --output text); do \
 		case "$$group" in /aws/lambda/secure-rads-execution-service-dev-*|/aws/lambda/secure-rads-verifier-service-dev-*|/aws/lambda/secure-rads-pdm-service-dev-*|/aws/lambda/secure-rads-kms-service-dev-*|/aws/lambda/secure-rads-log-service-dev-*|/aws/lambda/secure-rads-telemetry-service-dev-*|/aws/lambda/secure-rads-cost-service-dev-*|/aws/lambda/secure-rads-result-consumer-dev-*|/aws/lambda/rads-registry-service-dev-*|/aws/lambda/rads-pdm-service-dev-*|/aws/lambda/rads-log-service-dev-*|/aws/lambda/rads-telemetry-service-dev-*|/aws/lambda/rads-cost-service-dev-*|/aws/lambda/rads-result-consumer-dev-*|/aws/lambda/rads-execution-service-dev-*) aws logs tail "$$group" --region "$(REGION)" --follow & pids="$$pids $$!";; esac; \
 	done; \
@@ -105,6 +108,8 @@ instance_ip = $(shell aws ec2 describe-instances --region $(REGION) --instance-i
 CSAV_IP = $(call instance_ip,secure-rads-csav,CsavInstanceId)
 EXECUTION_API_URL = $(shell aws cloudformation describe-stacks --stack-name secure-rads-execution-service-dev --region $(REGION) \
 	--query "Stacks[0].Outputs[?OutputKey=='ExecutionApiUrl'].OutputValue" --output text)
+RESULT_WEBHOOK_URL = $(shell aws cloudformation describe-stacks --stack-name secure-rads-result-consumer-dev --region $(REGION) \
+	--query "Stacks[0].Outputs[?OutputKey=='ResultWebhookUrl'].OutputValue" --output text)
 PDM_TABLE_PREFIX = $(shell aws cloudformation describe-stacks --stack-name secure-rads-pdm-service-dev --region $(REGION) \
 	--query "Stacks[0].Outputs[?OutputKey=='PdmTablePrefix'].OutputValue" --output text)
 DATA_KEY_TABLE = $(shell aws cloudformation describe-stacks --stack-name secure-rads-pdm-service-dev --region $(REGION) \
@@ -231,14 +236,16 @@ secure-rads-build-all:
 		$(MAKE) secure-rads-build APP=$$app ALGORITHM_ID=$$id || exit 1; \
 	done
 
-# Execution phase (one run): make secure-rads-run ALGORITHM_ID=<id>.
-# Fires /run (202 + runId), then polls GET /run/{runId} until the enclave reports back.
+# Execution phase (one run): make secure-rads-run ALGORITHM_ID=<id> WEBHOOK_URL=<url>.
+# Fires /run with the required webhook. When the webhook is result-consumer, GET /run/{runId} is polled.
 secure-rads-run:
 	@test -n "$(ALGORITHM_ID)" || { echo "ALGORITHM_ID is required"; exit 1; }
+	@test -n "$(WEBHOOK_URL)" || { echo "WEBHOOK_URL is required"; exit 1; }
 	@api=$(EXECUTION_API_URL); \
 	runId=$$(curl -sS -X POST "$$api/run" -H 'Content-Type: application/json' \
-		-d '{"algorithmId":"$(ALGORITHM_ID)"}' | python3 -c 'import sys,json; print(json.load(sys.stdin)["runId"])'); \
+		-d '{"algorithmId":"$(ALGORITHM_ID)","webhookUrl":"$(WEBHOOK_URL)"}' | python3 -c 'import sys,json; print(json.load(sys.stdin)["runId"])'); \
 	echo "runId=$$runId"; \
+	if [ "$(WEBHOOK_URL)" != "$(RESULT_WEBHOOK_URL)" ]; then echo "webhook run; result goes to $(WEBHOOK_URL)"; exit 0; fi; \
 	for i in $$(seq 1 132); do \
 		res=$$(curl -sS "$$api/run/$$runId?algorithmId=$(ALGORITHM_ID)"); \
 		status=$$(echo "$$res" | python3 -c 'import sys,json; print(json.load(sys.stdin).get("status",""))'); \
@@ -253,14 +260,16 @@ secure-rads-run:
 
 # Fire and poll every sample app in turn (sequential - each spins up its own enclave).
 secure-rads-run-all:
+	@test -n "$(WEBHOOK_URL)" || { echo "WEBHOOK_URL is required"; exit 1; }
 	@for pair in $(SAMPLE_APPS); do \
 		app=$${pair%%:*}; id=$${pair##*:}; \
-		$(MAKE) secure-rads-run ALGORITHM_ID=$$id || exit 1; \
+		$(MAKE) secure-rads-run ALGORITHM_ID=$$id WEBHOOK_URL="$(WEBHOOK_URL)" || exit 1; \
 	done
 
 # Start the existing hosts, then build, seed, and run the whole fleet. Build comes first because it
 # provisions the per-algorithm KMS keys used by seeding.
 secure-rads-all:
+	@test -n "$(WEBHOOK_URL)" || { echo "WEBHOOK_URL is required"; exit 1; }
 	$(MAKE) secure-rads-ready
 	$(MAKE) secure-rads-build-all
 	$(MAKE) secure-rads-seed
@@ -274,7 +283,9 @@ RADS_REGISTRY_URL = $(shell aws cloudformation describe-stacks --stack-name rads
 	--query "Stacks[0].Outputs[?OutputKey=='HttpApiUrl'].OutputValue" --output text)
 RADS_EXECUTION_API_URL = $(shell aws cloudformation describe-stacks --stack-name rads-execution-service-dev --region $(REGION) \
 	--query "Stacks[0].Outputs[?OutputKey=='HttpApiUrl'].OutputValue" --output text)
-RADS_PDM_TABLE_PREFIX = $(shell aws cloudformation describe-stacks --stack-name rads-pdm-service-dev --region $(REGION) \
+RADS_RESULT_WEBHOOK_URL = $(shell aws cloudformation describe-stacks --stack-name rads-result-consumer-dev --region $(REGION) \
+	--query "Stacks[0].Outputs[?OutputKey=='ResultWebhookUrl'].OutputValue" --output text)
+RADS_PDM_TABLE_PREFIX =$(shell aws cloudformation describe-stacks --stack-name rads-pdm-service-dev --region $(REGION) \
 	--query "Stacks[0].Outputs[?OutputKey=='PdmTablePrefix'].OutputValue" --output text)
 
 # Build phase (one app): make rads-build APP=<dir> ALGORITHM_ID=<id>.
@@ -304,14 +315,16 @@ rads-build-all:
 rads-seed:
 	cd seeding && bun install && bun run generate && PDM_TABLE_PREFIX=$(RADS_PDM_TABLE_PREFIX) AWS_REGION=$(REGION) bun run seed-rads
 
-# Execution phase (one run): make rads-run ALGORITHM_ID=<id>.
-# Fires /run (202 + runId), then polls GET /run/{runId} until the runner reports back.
+# Execution phase (one run): make rads-run ALGORITHM_ID=<id> WEBHOOK_URL=<url>.
+# Fires /run with the required webhook. When the webhook is result-consumer, GET /run/{runId} is polled.
 rads-run:
 	@test -n "$(ALGORITHM_ID)" || { echo "ALGORITHM_ID is required"; exit 1; }
+	@test -n "$(WEBHOOK_URL)" || { echo "WEBHOOK_URL is required"; exit 1; }
 	@api=$(RADS_EXECUTION_API_URL); \
 	runId=$$(curl -sS -X POST "$$api/run" -H 'Content-Type: application/json' \
-		-d '{"algorithmId":"$(ALGORITHM_ID)"}' | python3 -c 'import sys,json; print(json.load(sys.stdin)["runId"])'); \
+		-d '{"algorithmId":"$(ALGORITHM_ID)","webhookUrl":"$(WEBHOOK_URL)"}' | python3 -c 'import sys,json; print(json.load(sys.stdin)["runId"])'); \
 	echo "runId=$$runId"; \
+	if [ "$(WEBHOOK_URL)" != "$(RADS_RESULT_WEBHOOK_URL)" ]; then echo "webhook run; result goes to $(WEBHOOK_URL)"; exit 0; fi; \
 	for i in $$(seq 1 132); do \
 		res=$$(curl -sS "$$api/run/$$runId?algorithmId=$(ALGORITHM_ID)"); \
 		status=$$(echo "$$res" | python3 -c 'import sys,json; print(json.load(sys.stdin).get("status",""))'); \
@@ -326,13 +339,15 @@ rads-run:
 
 # Fire and poll every sample app in turn (sequential - each spins up its own runner).
 rads-run-all:
+	@test -n "$(WEBHOOK_URL)" || { echo "WEBHOOK_URL is required"; exit 1; }
 	@for pair in $(SAMPLE_APPS); do \
 		app=$${pair%%:*}; id=$${pair##*:}; \
-		$(MAKE) rads-run ALGORITHM_ID=$$id || exit 1; \
+		$(MAKE) rads-run ALGORITHM_ID=$$id WEBHOOK_URL="$(WEBHOOK_URL)" || exit 1; \
 	done
 
 # The whole rads fleet: build, seed, run. No host to start - registry and execution are Lambdas.
 rads-all:
+	@test -n "$(WEBHOOK_URL)" || { echo "WEBHOOK_URL is required"; exit 1; }
 	$(MAKE) rads-build-all
 	$(MAKE) rads-seed
 	$(MAKE) rads-run-all

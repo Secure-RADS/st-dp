@@ -60,13 +60,16 @@ set_key CERT_ARN_RADS "$(cert_for "$domain_rads")"
 set_key CERT_ARN_SECURE_RADS "$(cert_for "$domain_secure")"
 
 pin_for() {
-    local host="$1" pin
+    local host="$1" pubkey
     [ -n "$host" ] || return 0
-    pin=$(timeout 15 openssl s_client -connect "$host:443" -servername "$host" </dev/null 2>/dev/null \
-        | openssl x509 -pubkey -noout 2>/dev/null \
-        | openssl pkey -pubin -outform DER 2>/dev/null \
-        | openssl dgst -sha256 -r 2>/dev/null | cut -d' ' -f1)
-    [ -n "$pin" ] && printf '%s' "$pin"
+    pubkey=$(timeout 15 openssl s_client -connect "$host:443" -servername "$host" </dev/null 2>/dev/null \
+        | openssl x509 -pubkey -noout 2>/dev/null) || true
+    # Hashing an empty pipe would yield the SHA-256 of nothing and overwrite a good pin.
+    if [ -z "$pubkey" ]; then
+        echo "derive-env: no TLS certificate from $host, keeping its current pin" >&2
+        return 0
+    fi
+    printf '%s\n' "$pubkey" | openssl pkey -pubin -outform DER | openssl dgst -sha256 -r | cut -d' ' -f1
 }
 
 verifier_host=$(sed -n 's/^VERIFIER_HOST=//p' "$env_file" | tail -1)

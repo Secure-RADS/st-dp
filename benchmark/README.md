@@ -14,6 +14,7 @@ From `benchmark/`:
 make seed      # generate + upload + BatchWrite PDM
 make run       # size sweep only (needs a prior seed, or existing PDM rows)
 make export    # results/raw/ -> phase-timings.csv
+make plots     # phase-timings.csv -> results/figures/*.png
 make report    # export + render + deploy the dashboard site
 make all       # seed + run + report
 ```
@@ -24,6 +25,7 @@ From the repo root:
 make benchmark           # make -C benchmark all
 make benchmark-seed
 make benchmark-run
+make benchmark-plots
 make benchmark-report
 ```
 
@@ -82,6 +84,7 @@ export PYTHONPATH=src
 uv run python -m execute --setup-only
 uv run python -m execute --skip-generate --skip-seed --reps 1
 uv run python -m export
+uv run python -m plot
 uv run python -m grafana_site
 ```
 
@@ -107,6 +110,21 @@ make report    # export, then render and deploy the static dashboard site
 `export` also reads `GET /cost/{algorithmId}?runId=` and adds per-service (`ec2_cost_usd`, `dynamodb_cost_usd`, `s3_cost_usd`, `sqs_cost_usd`, `lambda_cost_usd`, `apigateway_cost_usd`) and `total_cost_usd` columns. These are list-price estimates, not the bill - see [`../docs/cost-service.md`](../docs/cost-service.md). Cost rows land asynchronously via SQS, so run `export` after the sweep has settled.
 
 To export one sweep only, move other `results/raw/sweep-*.json` files aside first. Drop or re-run failed reps (`error` in raw JSON, or PDM 500s) before treating the CSV as final.
+
+### Static paper figures (matplotlib)
+
+`make plots` reads `results/phase-timings.csv` and writes 300 DPI PNG figures to `results/figures/` without touching Grafana or the Cloudflare site:
+
+- `sweep-phases.png`: stacked phase breakdown across all dataset sizes
+- `sweep-selected-phases.png`: stacked phase comparison at 10K, 80K, and 150K records
+- `sweep-scaling.png`: total execution time vs dataset size (with LOWESS trend overlay; pass `PLOT_FLAGS=--no-smooth` or `uv run python -m plot --no-smooth` for raw lines only)
+- `sweep-cost.png`: total estimated execution cost vs dataset size
+- `sweep-cost-services.png`: mean execution cost broken down by AWS service
+
+```sh
+make plots
+make plots PLOT_FLAGS=--no-smooth
+```
 
 ### Dashboard (Grafana)
 
@@ -148,22 +166,23 @@ The event contract follows [RADS](../docs/e2e-rads.txt) and [Secure-RADS](../doc
 | Attestation | — | `unit-ready` → `attested` |
 | Data retrieval | `artifact-retrieved` → `records-stored-locally` | `attested` → `records-stored-locally` |
 | Algorithm processing | `records-stored-locally` → `compute-completed` | `records-stored-locally` → `dc-app-completed` |
-| Result delivery | `compute-completed` → `result-persisted` | `output-sent` → `result-persisted` |
+| Result delivery | `compute-completed` → `result-persisted` | `dc-app-completed` → `result-persisted` |
 | Total | `run-requested` → `result-persisted` | `run-requested` → `result-persisted` |
 
 `records-fetched` precedes file serialization/writing in both trees. Secure-rads emits `records-decrypted` after decryption and `records-stored-locally` after writing the plaintext file. Its data-retrieval phase includes fetching AWS credentials, fetching records, KMS key unwrapping, record decryption, and writing the file. The CSV includes the individual event timestamps as well as the aggregate phase durations.
 
 `executor-launched` records EC2 launch; secure-rads' `enclave-launched` records a successful `nitro-cli run-enclave`. Host and enclave run concurrently, so `enclave-started` can arrive before the host emits `enclave-launched`; enclave boot therefore ends at `enclave-started`.
 
-Existing committed results use the earlier event contract (`data-decrypted` after the file write, and `enclave-launched` for EC2 launch). They remain historical measurements. Re-exporting those runs with the new exporter leaves phases blank where the new events are absent; deploy the aligned services, rebuild the EIFs, ship the rads host tools, and run a fresh sweep for the new contract.
+Result delivery starts when the DC app finishes in both trees, so secure-rads includes the vsock stream to the parent (`dc-app-completed` → `output-sent`). The phases do not cover `run-requested` → `executor-launched` (the `RunInstances` call), so they sum to roughly 1 s less than `total`.
 
 ## Layout
 
 | Path | Role |
 | --- | --- |
-| `Makefile` | `seed` / `run` / `export` / `report` / `site` / `site-deploy` / `all` |
+| `Makefile` | `seed` / `run` / `export` / `plots` / `report` / `site` / `site-deploy` / `all` |
 | `src/execute.py` | Setup and size sweep (`--setup-only`, `--skip-*`) |
 | `src/export.py` | Raw JSON + telemetry-service → `phase-timings.csv` |
+| `src/plot.py` | `phase-timings.csv` → static paper PNG figures |
 | `src/lib/catalog.py` | `ApiGatewayService` / `Ec2HttpService` catalog |
 | `src/lib/config.py` | Trial constants + `resolve()` |
 | `src/lib/tree.py` | `Tree` StrEnum |
@@ -171,5 +190,5 @@ Existing committed results use the earlier event contract (`data-decrypted` afte
 | `src/lib/http.py` | httpx helpers (sync + async) |
 | `src/lib/log.py` | loguru + richuru |
 | `src/paths.py` | Package / results / repo roots |
-| `results/` | Raw JSON, `phase-timings.csv` (tracked) |
+| `results/` | Raw JSON, `phase-timings.csv`, `figures/` (tracked) |
 | `../seeding/` | Shared generate + BatchWrite seeders |

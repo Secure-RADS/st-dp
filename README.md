@@ -38,7 +38,7 @@ service.
 
 ## rads (baseline)
 
-[`rads/`](rads/) is the fully-trusted baseline sibling: no KMS, no Nitro enclave, no verifier. A data controller's docker image tarball is uploaded to the registry-service (`rads/csav/registry-service`), stored raw in S3, and recorded as `algorithmId -> S3 path` in DynamoDB. At run time the execution-service (`rads/sce/execution-service`) launches a plain EC2 executor that docker-loads the image, fetches records from PDM into `records.json`, and runs the app with `RECORDS_PATH` / `RESULT_PATH`. The result file is delivered asynchronously to result-consumer; stdout is the diagnostic fallback. The same telemetry-service records the run timeline.
+[`rads/`](rads/) is the fully-trusted baseline sibling: no KMS, no Nitro enclave, no verifier. A data controller's docker image tarball is uploaded to the registry-service (`rads/csav/registry-service`), stored raw in S3, and recorded as `algorithmId -> S3 path` in DynamoDB. At run time the execution-service (`rads/sce/execution-service`) launches a plain EC2 executor that docker-loads the image, fetches records from PDM into `records.json`, and runs the app with `RECORDS_PATH` / `RESULT_PATH`. The result file is POSTed asynchronously, unsigned, to a per-run webhook (result-consumer stores it for `GET /run/{runId}`); stdout is the diagnostic fallback. The same telemetry-service records the run timeline.
 
 Every rads AWS resource is prefixed `rads-`; every secure-rads resource is prefixed `secure-rads-`, so both systems deploy and run side by side in one account/region.
 
@@ -46,7 +46,7 @@ Every rads AWS resource is prefixed `rads-`; every secure-rads resource is prefi
 
 **Build phase (CSAV).** A Data Controller uploads an OCI image and assigns it an `algorithmId`. registry-service unpacks the image (daemonless: skopeo + umoci), layers the SCE Unit and nsjail on top, and builds a single Nitro Enclave Image File (EIF). It registers the EIF's PCR measurements against that `algorithmId` with the Verifier Service (over mTLS) and stores the EIF in S3, recording `algorithmId -> S3 path` in DynamoDB.
 
-**Execution phase (SCE).** A caller POSTs an `algorithmId` to the API Gateway and Lambda execution-service control plane, which launches a per-run Nitro Enclave parent EC2 instance. Inside, the SCE Unit seeds enclave entropy from the NSM, attests to the Verifier Service, and - once attestation passes - fetches that algorithm's records from the PDM Service, gets the data key unwrapped by the KMS Service, decrypts them, and writes `records.json` for the jailed Data Controller app (`RECORDS_PATH` / `RESULT_PATH`, same file contract as rads). Results come back asynchronously: `/run` returns a `runId` immediately, the enclave host publishes the result to SQS, a consumer Lambda persists it, and the caller polls `GET /run/{runId}`.
+**Execution phase (SCE).** A caller POSTs an `algorithmId` to the API Gateway and Lambda execution-service control plane, which launches a per-run Nitro Enclave parent EC2 instance. Inside, the SCE Unit seeds enclave entropy from the NSM, attests to the Verifier Service, and - once attestation passes - fetches that algorithm's records from the PDM Service, gets the data key unwrapped by the KMS Service, decrypts them, and writes `records.json` for the jailed Data Controller app (`RECORDS_PATH` / `RESULT_PATH`, same file contract as rads). Results come back asynchronously: `/run` returns a `runId` immediately, the enclave signs the result with its attested key and POSTs it to a per-run webhook; when that webhook is result-consumer, it verifies the signature and `GET /run/{runId}` reads the stored result.
 
 Throughout both phases every component posts timestamped events to the telemetry-service, so a run's full timeline - build to execution - can be exported for benchmarking. The log-service records only the subject-access trail. Components also report selected, attributable AWS operations to the cost-service, keyed by the same `(AlgorithmId, runId)`, so their estimated costs can be summed per AWS service ([`docs/cost-service.md`](docs/cost-service.md)). Event-by-event plaintext flows: [`docs/e2e-rads.txt`](docs/e2e-rads.txt), [`docs/e2e-secure-rads.txt`](docs/e2e-secure-rads.txt).
 
@@ -77,6 +77,24 @@ instance. Use a dedicated research account.
 - [`docs/cost-service.md`](docs/cost-service.md) - how per-run AWS costs are metered.
 - [`docs/e2e-rads.txt`](docs/e2e-rads.txt), [`docs/e2e-secure-rads.txt`](docs/e2e-secure-rads.txt) -
   event-by-event plaintext flows for the build and execution phases.
+
+## Known limitations
+
+These are accepted as PoC scope.
+
+- Registry `/upload` is open to anything allowed by the CSAV security group, with no authentication.
+  Rebuilding an existing `algorithmId` moves its KMS key policy to the new PCRs.
+- Execution-service `POST /run` and `GET /run/{runId}` are unauthenticated and have no concurrency cap.
+- Log-service subject-access read endpoints and the transparency portal authority view are public.
+- Telemetry and cost ingest endpoints are unauthenticated.
+- The enclave reads its webhook URL from the untrusted parent host's `runInfo`.
+  Results stay signed, so a swapped URL can redirect or withhold a result but not forge one.
+- Record encryption uses AES-GCM without associated data (AAD).
+- Each deploy re-derives TLS pins from the live endpoints (trust on first use).
+- The deploy workflow can be dispatched from any branch, and its OIDC role is broad.
+- Executor and enclave hosts have no maximum lifetime.
+- Telemetry exports are unpaginated and bounded by the 6 MB Lambda response limit.
+- rads DC containers run on the default Docker network.
 
 ## Ongoing work
 

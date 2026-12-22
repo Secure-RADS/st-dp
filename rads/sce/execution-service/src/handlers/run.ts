@@ -4,7 +4,9 @@ import { EC2Client, RunInstancesCommand, type RunInstancesCommandInput } from "@
 import { DynamoDBDocumentClient, GetCommand } from "@aws-sdk/lib-dynamodb";
 import { CostPhase, costEvent, recordRequest } from "@srads/common/cost";
 import { requiredEnv } from "@srads/common/env";
+import { jsonResponse } from "@srads/common/http";
 import { emitEvent } from "@srads/common/log";
+import { parseWebhookRunRequest, webhookReachable } from "@srads/common/run";
 import type { APIGatewayProxyHandlerV2 } from "aws-lambda";
 import { fetchAlgorithmRecordCount } from "../lib/pdmCount.js";
 import { userData } from "../lib/userdata.js";
@@ -13,7 +15,6 @@ const ddb = DynamoDBDocumentClient.from(new DynamoDBClient({}));
 const ec2 = new EC2Client({});
 const algorithmTable = requiredEnv("ALGORITHM_TABLE");
 const runResultsTable = requiredEnv("RUN_RESULTS_TABLE");
-const runResultsQueueUrl = requiredEnv("RUN_RESULTS_QUEUE_URL");
 const pdmUrl = requiredEnv("PDM_URL");
 const logHost = requiredEnv("LOG_HOST");
 const telemetryHost = requiredEnv("TELEMETRY_HOST");
@@ -25,15 +26,9 @@ const executorSecurityGroupId = requiredEnv("EXECUTOR_SECURITY_GROUP_ID");
 const executorInstanceProfileArn = requiredEnv("EXECUTOR_INSTANCE_PROFILE_ARN");
 const region = requiredEnv("AWS_REGION");
 
-interface RunRequest {
-  algorithmId: string;
-  size?: number;
-}
-
 interface AlgorithmRecord {
   Bucket?: string;
   Key?: string;
-  RecordCount?: number;
 }
 
 interface RunResult {
@@ -46,28 +41,9 @@ interface RunResult {
   Status?: string;
 }
 
-function jsonResponse(statusCode: number, body: unknown) {
-  return { statusCode, headers: { "content-type": "application/json" }, body: JSON.stringify(body) };
-}
-
-function parseRunRequest(body: string | undefined): RunRequest | undefined {
-  try {
-    const parsed: unknown = JSON.parse(body ?? "");
-    if (typeof parsed !== "object" || parsed === null) return undefined;
-    const { algorithmId, size } = parsed as Record<string, unknown>;
-    if (typeof algorithmId !== "string" || algorithmId.length === 0) return undefined;
-    if (size !== undefined && (typeof size !== "number" || !Number.isInteger(size) || size <= 0)) {
-      return undefined;
-    }
-    return size === undefined ? { algorithmId } : { algorithmId, size };
-  } catch {
-    return undefined;
-  }
-}
-
 export const create: APIGatewayProxyHandlerV2 = async (event) => {
   const startedAt = process.hrtime.bigint();
-  const request = parseRunRequest(event.body);
+  const request = parseWebhookRunRequest(event.body);
   if (!request) return jsonResponse(400, { error: "invalid request" });
 
   const runId = randomUUID();
@@ -94,27 +70,23 @@ export const create: APIGatewayProxyHandlerV2 = async (event) => {
     }
 
     if (request.size !== undefined) {
-      if (record.RecordCount !== undefined) {
-        if (request.size > record.RecordCount) {
+      try {
+        const available = await fetchAlgorithmRecordCount(pdmUrl, request.algorithmId, request.size, runId);
+        if (request.size > available) {
           await recordRequest(request.algorithmId, runId, CostPhase.Execution, startedAt);
           return jsonResponse(400, {
-            error: `size ${request.size} exceeds seeded dataset (${record.RecordCount} records)`,
+            error: `size ${request.size} exceeds seeded dataset (${available} records)`,
           });
         }
-      } else {
-        try {
-          const available = await fetchAlgorithmRecordCount(pdmUrl, request.algorithmId, request.size, runId);
-          if (request.size > available) {
-            await recordRequest(request.algorithmId, runId, CostPhase.Execution, startedAt);
-            return jsonResponse(400, {
-              error: `size ${request.size} exceeds seeded dataset (${available} records)`,
-            });
-          }
-        } catch (error) {
-          // The executor caps at size anyway, so a count outage should not block runs.
-          console.warn("record count failed; skipping size validation", error);
-        }
+      } catch (error) {
+        // The executor caps at size anyway, so a count outage should not block runs.
+        console.warn("record count failed; skipping size validation", error);
       }
+    }
+
+    if (!(await webhookReachable(request.webhookUrl))) {
+      await recordRequest(request.algorithmId, runId, CostPhase.Execution, startedAt);
+      return jsonResponse(400, { error: "webhook unreachable" });
     }
 
     await emitEvent(request.algorithmId, runId, "run-requested");
@@ -137,10 +109,10 @@ export const create: APIGatewayProxyHandlerV2 = async (event) => {
             pdmUrl,
             region,
             runId,
-            runResultsQueueUrl,
             s3Bucket: record.Bucket,
             s3Key: record.Key,
             size: request.size,
+            webhookUrl: request.webhookUrl,
           }),
         ).toString("base64"),
         TagSpecifications: [

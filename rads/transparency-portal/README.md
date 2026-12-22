@@ -14,7 +14,7 @@ browser -> GET https://pdm.r.secure-rads.org/subject/{dataSubjectId}
         -> GET https://log.r.secure-rads.org/subject-access/{dataSubjectId}
 ```
 
-The authority view reads `log.r.secure-rads.org` directly (`/logs`, `/subject-access`). Both APIs send permissive CORS headers (`httpApi.cors: true` in each `serverless.yml`).
+The authority view reads `telemetry.r.secure-rads.org` for run timelines (`/logs`) and `log.r.secure-rads.org` for the subject-access trail (`/subject-access`). Both APIs send permissive CORS headers (`httpApi.cors: true` in each `serverless.yml`).
 
 The rads host records a subject-access entry (algorithm, run, timestamp, data subject) after a successful DC app run, using the data subject ids PDM returned for that run, so the trail reflects runs that actually reached the application.
 
@@ -25,6 +25,7 @@ Build-time Vite variables, defaulting to the deployed domains if unset:
 | Variable | Default |
 | --- | --- |
 | `VITE_LOG_SERVICE_URL` | `https://log.r.secure-rads.org` |
+| `VITE_TELEMETRY_SERVICE_URL` | `https://telemetry.r.secure-rads.org` |
 | `VITE_PDM_URL` | `https://pdm.r.secure-rads.org` |
 
 ## Develop
