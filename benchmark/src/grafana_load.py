@@ -13,7 +13,7 @@ from paths import PHASE_TIMINGS_CSV
 
 DB_PORT = os.environ.get("BENCH_DB_PORT", "5432")
 DSN = os.environ.get("BENCH_DB_DSN", f"postgresql://bench:bench@127.0.0.1:{DB_PORT}/bench")
-INTEGER_COLUMNS = frozenset({"dataset_size", "run"})
+INTEGER_COLUMNS = frozenset({"dataset_size", "run", "subject_access_failed"})
 TEXT_COLUMNS = frozenset({"tree", "status"})
 
 

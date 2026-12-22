@@ -66,6 +66,8 @@ TIMESTAMP_EVENTS = [
     "executor-finished",
 ]
 
+SUBJECT_ACCESS_FAILED = "subject-access-failed"
+
 
 def load_runs() -> list[dict[str, Any]]:
     if not RAW_DIR.is_dir():
@@ -146,7 +148,9 @@ def main() -> int:
         "total_cost_usd",
         *[f"{column}_s" for column in COLUMNS],
         *[f"{event}_ts" for event in TIMESTAMP_EVENTS],
+        "subject_access_failed",
     ]
+    access_failures: list[str] = []
 
     PHASE_TIMINGS_CSV.parent.mkdir(parents=True, exist_ok=True)
     with PHASE_TIMINGS_CSV.open("w", newline="") as handle:
@@ -158,6 +162,9 @@ def main() -> int:
             costs = fetch_costs(urls[tree]["cost"], row["algorithm_id"], row["run_id"])
             phases = [window_seconds(by_event, PHASES[row["tree"]][column]) for column in COLUMNS]
             stamps = [by_event.get(event, "") for event in TIMESTAMP_EVENTS]
+            access_failed = SUBJECT_ACCESS_FAILED in by_event
+            if access_failed:
+                access_failures.append(f"{row['tree']} size={row['size']} rep={row['rep']} run={row['run_id']}")
             writer.writerow(
                 [
                     row["size"],
@@ -168,9 +175,13 @@ def main() -> int:
                     f"{costs['total']:.8f}",
                     *phases,
                     *stamps,
+                    int(access_failed),
                 ]
             )
 
+    if access_failures:
+        listing = "\n".join(access_failures)
+        logger.warning("{} of {} runs failed to log subject access:\n{}", len(access_failures), len(runs), listing)
     logger.info("wrote {} ({} runs)", PHASE_TIMINGS_CSV, len(runs))
     return 0
 
