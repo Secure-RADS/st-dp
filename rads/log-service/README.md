@@ -38,12 +38,6 @@ Uncompressed JSON is still accepted for a `rads-host-tools` binary older than th
 
 Partition key `DataSubjectId`, sort key `Sk = <timestamp>#<algorithmId>#<runId>`, so a data-subject lookup is a key query rather than a scan. Every part comes from the payload, so an SQS redelivery overwrites an identical row.
 
-## Test
-
-```sh
-bun run test
-```
-
 ## Deploy
 
 ```sh

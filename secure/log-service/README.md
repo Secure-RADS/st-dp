@@ -50,12 +50,6 @@ Partition key `DataSubjectId`, sort key `Sk = <timestamp>#<algorithmId>#<runId>`
 
 - A hostname with an issued ACM certificate: `log.sr.secure-rads.org`. Pass the certificate ARN as a param; the stack does not create it.
 
-## Test
-
-```sh
-bun run test
-```
-
 ## Deploy
 
 ```sh

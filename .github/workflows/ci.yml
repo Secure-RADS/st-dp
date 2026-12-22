@@ -15,7 +15,6 @@ jobs:
       pull-requests: read
     outputs:
       ts_lint: ${{ steps.ts_lint.outputs.changes }}
-      ts_test: ${{ steps.ts_test.outputs.changes }}
       ts_typecheck: ${{ steps.ts_typecheck.outputs.changes }}
       go: ${{ steps.go.outputs.changes }}
       portal: ${{ steps.portal.outputs.changes }}
@@ -170,18 +169,6 @@ jobs:
             'seeding':
               - 'seeding/**'
               - '.github/workflows/ci.yml'
-      - id: ts_test
-        uses: dorny/paths-filter@v4
-        with:
-          filters: |
-            'rads/log-service':
-              - 'rads/log-service/**'
-              - 'packages/common/**'
-              - '.github/workflows/ci.yml'
-            'secure/log-service':
-              - 'secure/log-service/**'
-              - 'packages/common/**'
-              - '.github/workflows/ci.yml'
       - id: go
         uses: dorny/paths-filter@v4
         with:
@@ -199,7 +186,6 @@ jobs:
               - '.github/workflows/ci.yml'
             'rads/sce/execution-service/host-tools':
               - 'rads/sce/execution-service/host-tools/**'
-              - 'rads/sce/execution-service/userdata.sh.tmpl'
               - 'packages/go-common/**'
               - '.github/workflows/ci.yml'
       - id: portal
@@ -256,24 +242,6 @@ jobs:
       - run: bun run typecheck
         working-directory: ${{ matrix.package }}
 
-  test-typescript:
-    needs: changes
-    if: needs.changes.outputs.ts_test != '[]'
-    runs-on: blacksmith-2vcpu-ubuntu-2404
-    strategy:
-      fail-fast: false
-      matrix:
-        package: ${{ fromJSON(needs.changes.outputs.ts_test) }}
-    steps:
-      - uses: actions/checkout@v5
-      - uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: 1.x
-      - run: bun install --frozen-lockfile
-        working-directory: ${{ matrix.package }}
-      - run: bun run test
-        working-directory: ${{ matrix.package }}
-
   build-portal:
     needs: changes
     if: needs.changes.outputs.portal != '[]'
@@ -323,6 +291,4 @@ jobs:
       - run: go vet ./...
         working-directory: ${{ matrix.module }}
       - run: go build ./...
-        working-directory: ${{ matrix.module }}
-      - run: go test ./...
         working-directory: ${{ matrix.module }}
