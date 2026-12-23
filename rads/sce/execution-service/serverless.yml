@@ -43,7 +43,6 @@ provider:
   environment:
     ALGORITHM_TABLE: ${param:algorithmTable}
     RUN_RESULTS_TABLE: ${param:runResultsTable}
-    LOG_HOST: ${env:LOG_HOST_RADS}
     TELEMETRY_HOST: ${env:TELEMETRY_HOST_RADS}
     COST_HOST: ${env:COST_HOST_RADS}
     PDM_URL: ${param:pdmUrl}

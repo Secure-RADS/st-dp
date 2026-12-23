@@ -186,7 +186,6 @@ jobs:
               - '.github/workflows/ci.yml'
             'rads/sce/execution-service/host-tools':
               - 'rads/sce/execution-service/host-tools/**'
-              - 'packages/go-common/**'
               - '.github/workflows/ci.yml'
       - id: portal
         uses: dorny/paths-filter@v4

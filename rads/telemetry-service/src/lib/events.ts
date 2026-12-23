@@ -9,7 +9,6 @@ export const RUN_EVENTS = [
   "artifact-retrieved",
   "records-fetched",
   "records-stored-locally",
-  "subject-access-failed",
   "compute-completed",
   "executor-finished",
   "result-persisted",

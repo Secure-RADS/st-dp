@@ -239,7 +239,7 @@ unit_rads_registry_service() {
 
 unit_rads_execution_service() {
 	need EXECUTION_HOST_RADS PDM_HOST_RADS RADS_EXECUTOR_AMI_ID AVAILABILITY_ZONE \
-		LOG_HOST_RADS TELEMETRY_HOST_RADS COST_HOST_RADS
+		TELEMETRY_HOST_RADS COST_HOST_RADS
 	local arn images_bucket algorithm_table run_results_table vpc
 	arn=$(cert_for "$EXECUTION_HOST_RADS")
 	vpc=$(default_vpc)
