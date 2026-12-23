@@ -12,8 +12,6 @@ provider:
   name: aws
   runtime: nodejs24.x
   region: ${env:AWS_REGION}
-  httpApi:
-    cors: true
   iam:
     role:
       statements:
@@ -22,7 +20,6 @@ provider:
           Resource: !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/rads-personal-data-*"
   environment:
     PDM_TABLE_PREFIX: rads-personal-data
-    LOG_HOST: ${env:LOG_HOST_RADS}
     COST_HOST: ${env:COST_HOST_RADS}
 
 functions:
@@ -40,13 +37,6 @@ functions:
       - httpApi:
           method: GET
           path: /count
-  subject:
-    handler: src/handlers/subject.handler
-    reservedConcurrency: 5
-    events:
-      - httpApi:
-          method: GET
-          path: /subject/{dataSubjectId}
 
 resources:
   Resources:

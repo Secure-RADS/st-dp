@@ -21,9 +21,8 @@ type pdmRecord struct {
 }
 
 type pdmPage struct {
-	Records        []pdmRecord `json:"records"`
-	DataSubjectIds []string    `json:"dataSubjectIds"`
-	NextCursor     string      `json:"nextCursor"`
+	Records    []pdmRecord `json:"records"`
+	NextCursor string      `json:"nextCursor"`
 }
 
 func fetchRecords(args []string) error {
@@ -41,17 +40,12 @@ func fetchRecords(args []string) error {
 		maxRecords = n
 	}
 
-	records, subjectIDs, pages, err := downloadRecords(base, algorithmID, runID, maxRecords)
+	records, pages, err := downloadRecords(base, algorithmID, runID, maxRecords)
 	if err != nil {
 		return err
 	}
 	if err := postCheckpoint(args[5], algorithmID, runID, "records-fetched"); err != nil {
 		fmt.Fprintf(os.Stderr, "pdm: %v\n", err)
-	}
-
-	subjectIDs = uniqueDataSubjectIDs(subjectIDs)
-	if err := json.NewEncoder(os.Stdout).Encode(subjectIDs); err != nil {
-		return fmt.Errorf("write subject ids: %w", err)
 	}
 
 	body, err := json.Marshal(struct {
@@ -69,30 +63,13 @@ func fetchRecords(args []string) error {
 	return nil
 }
 
-func uniqueDataSubjectIDs(ids []string) []string {
-	seen := make(map[string]struct{}, len(ids))
-	out := make([]string, 0, len(ids))
-	for _, id := range ids {
-		if id == "" {
-			continue
-		}
-		if _, ok := seen[id]; ok {
-			continue
-		}
-		seen[id] = struct{}{}
-		out = append(out, id)
-	}
-	return out
-}
-
-func downloadRecords(base, algorithmID, runID string, maxRecords int) ([]pdmRecord, []string, int, error) {
+func downloadRecords(base, algorithmID, runID string, maxRecords int) ([]pdmRecord, int, error) {
 	parsed, err := url.Parse(base)
 	if err != nil {
-		return nil, nil, 0, err
+		return nil, 0, err
 	}
 
 	var records []pdmRecord
-	var subjectIDs []string
 	var cursor string
 	pages := 0
 	for {
@@ -106,35 +83,34 @@ func downloadRecords(base, algorithmID, runID string, maxRecords int) ([]pdmReco
 
 		req, err := http.NewRequest(http.MethodGet, reqURL.String(), nil)
 		if err != nil {
-			return nil, nil, 0, err
+			return nil, 0, err
 		}
 		req.Header.Set("X-Run-Id", runID)
 
 		resp, err := pdmHTTP.Do(req)
 		if err != nil {
-			return nil, nil, 0, err
+			return nil, 0, err
 		}
 		payload, readErr := io.ReadAll(resp.Body)
 		resp.Body.Close()
 		if readErr != nil {
-			return nil, nil, 0, readErr
+			return nil, 0, readErr
 		}
 		if resp.StatusCode != http.StatusOK {
-			return nil, nil, 0, fmt.Errorf("pdm-service returned %d: %s", resp.StatusCode, payload)
+			return nil, 0, fmt.Errorf("pdm-service returned %d: %s", resp.StatusCode, payload)
 		}
 
 		var page pdmPage
 		if err := json.Unmarshal(payload, &page); err != nil {
-			return nil, nil, 0, err
+			return nil, 0, err
 		}
 		pages++
 		records = append(records, page.Records...)
-		subjectIDs = append(subjectIDs, page.DataSubjectIds...)
 		if maxRecords > 0 && len(records) >= maxRecords {
-			return records[:maxRecords], subjectIDs[:min(len(subjectIDs), maxRecords)], pages, nil
+			return records[:maxRecords], pages, nil
 		}
 		if page.NextCursor == "" {
-			return records, subjectIDs, pages, nil
+			return records, pages, nil
 		}
 		cursor = page.NextCursor
 	}

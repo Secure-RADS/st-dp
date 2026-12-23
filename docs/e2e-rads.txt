@@ -59,12 +59,11 @@ Input:
 13 write records to records.json
 14 emit records-stored-locally
 15 DOCKER-RUN(image, bind ← /data/records.json)
-16 if result.json is non-empty: POST subject IDs to log-service /subject-access   // DSAR trail, best-effort
-17 emit compute-completed
-18 POST result to w                    // unsigned; curl retries timeouts, 408, 429, 5xx
-19 emit executor-finished
-20 cost ec2:instance                    // captured before the cost POST and terminate request
-21 terminate instance
+16 emit compute-completed
+17 POST result to w                    // unsigned; curl retries timeouts, 408, 429, 5xx
+18 emit executor-finished
+19 cost ec2:instance                    // captured before the cost POST and terminate request
+20 terminate instance
 
 
 RADS-RESULT-CONSUMER(result)

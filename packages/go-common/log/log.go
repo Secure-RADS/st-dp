@@ -8,7 +8,6 @@ import (
 	"log"
 	"net/http"
 	"strings"
-	"sync"
 	"time"
 )
 
@@ -29,6 +28,7 @@ const (
 	EventRecordsDecrypted     = "records-decrypted"
 	EventRecordsStoredLocally = "records-stored-locally"
 	EventDCAppCompleted       = "dc-app-completed"
+	EventSubjectAccessFailed  = "subject-access-failed"
 	EventOutputSent           = "output-sent"
 	EventRunFailed            = "run-failed"
 )
@@ -36,13 +36,9 @@ const (
 type Client struct {
 	Host       string
 	HTTPClient *http.Client
-	// Token returns the current access token, or "" before attestation. A nil Token means this producer
-	// does not use the enclave channel and sends immediately without one (registry-service).
-	Token func() string
 }
 
-// EmitEvent sends one event. Once a token is available it is attached; before attestation the event is
-// sent without one and log-service records it as unauthenticated.
+// EmitEvent sends one event, unauthenticated and best-effort.
 func (c *Client) EmitEvent(algorithmID string, runID *string, event string, detail map[string]any) {
 	c.emit(algorithmID, runID, event, detail)
 }
@@ -63,53 +59,10 @@ func (c *Client) emit(algorithmID string, runID *string, event string, detail ma
 		return
 	}
 
-	c.send(body, "/events", "log event "+event, c.currentToken())
+	c.send(body, "/events", "log event "+event)
 }
 
-func (c *Client) currentToken() string {
-	if c.Token == nil {
-		return ""
-	}
-	return c.Token()
-}
-
-// subjectAccessBatch matches log-service's per-request cap, so large datasets are sent as several batches.
-const subjectAccessBatch = 1000
-
-func (c *Client) EmitSubjectAccess(algorithmID, runID string, dataSubjectIDs []string) {
-	if c == nil || c.Host == "" || algorithmID == "" || runID == "" || len(dataSubjectIDs) == 0 {
-		return
-	}
-
-	timestamp := time.Now().UTC().Format(time.RFC3339Nano)
-	bodies := make([][]byte, 0, (len(dataSubjectIDs)+subjectAccessBatch-1)/subjectAccessBatch)
-	for start := 0; start < len(dataSubjectIDs); start += subjectAccessBatch {
-		end := min(start+subjectAccessBatch, len(dataSubjectIDs))
-		body, err := json.Marshal(struct {
-			AlgorithmID    string   `json:"algorithmId"`
-			RunID          string   `json:"runId"`
-			DataSubjectIDs []string `json:"dataSubjectIds"`
-			Timestamp      string   `json:"timestamp"`
-		}{algorithmID, runID, dataSubjectIDs[start:end], timestamp})
-		if err != nil {
-			return
-		}
-		bodies = append(bodies, body)
-	}
-
-	token := c.currentToken()
-	var wg sync.WaitGroup
-	for _, body := range bodies {
-		wg.Add(1)
-		go func(body []byte) {
-			defer wg.Done()
-			c.send(body, "/subject-access", "subject-access log", token)
-		}(body)
-	}
-	wg.Wait()
-}
-
-func (c *Client) send(body []byte, path, label, token string) {
+func (c *Client) send(body []byte, path, label string) {
 	ctx, cancel := context.WithTimeout(context.Background(), requestTimeout)
 	defer cancel()
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, "https://"+strings.TrimRight(c.Host, "/")+path, bytes.NewReader(body))
@@ -117,9 +70,6 @@ func (c *Client) send(body []byte, path, label, token string) {
 		return
 	}
 	req.Header.Set("Content-Type", "application/json")
-	if token != "" {
-		req.Header.Set("Authorization", "Bearer "+token)
-	}
 	client := c.HTTPClient
 	if client == nil {
 		client = http.DefaultClient
