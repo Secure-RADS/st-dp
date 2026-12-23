@@ -24,7 +24,8 @@ provider:
             - !GetAtt SubjectAccessTable.Arn
         - Effect: Allow
           Action:
-            - dynamodb:UpdateItem
+            - dynamodb:GetItem
+            - dynamodb:PutItem
           Resource:
             - !GetAtt SubjectAccessRunTable.Arn
         - Effect: Allow
@@ -85,7 +86,7 @@ resources:
           - AttributeName: Sk
             KeyType: RANGE
 
-    # One marker per logged run. Kept out of SubjectAccessTable so the authority scan returns only access rows.
+    # One marker per queued run. Kept out of SubjectAccessTable so the authority scan returns only access rows.
     SubjectAccessRunTable:
       Type: AWS::DynamoDB::Table
       Properties:

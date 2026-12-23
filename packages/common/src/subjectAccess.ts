@@ -27,10 +27,8 @@ export type SubjectAccess = z.infer<typeof subjectAccessSchema>;
 export type SubjectAccessMessage = z.infer<typeof subjectAccessMessageSchema>;
 
 export interface SubjectAccessRequest extends SubjectAccess {
-  // Identifies the payload a run was logged with, so a resend is told apart from a different payload.
-  fingerprint: string;
-  // False for a batch from an older EIF, where more batches of the same run can follow.
-  wholeRun: boolean;
+  // Hash of a whole run's payload. Unset for a batch from an older EIF, where more batches of the run can follow.
+  fingerprint?: string;
 }
 
 interface RequestError {
@@ -76,13 +74,13 @@ export async function parseSubjectAccessRequest(
   if (!parsed.success) return { statusCode: 400, error: parsed.error.issues[0].message };
 
   const payload = { ...parsed.data, dataSubjectIds: [...new Set(parsed.data.dataSubjectIds)] };
-  if (compressed) return { ...payload, fingerprint: hashPayload(payload), wholeRun: true };
+  if (compressed) return { ...payload, fingerprint: hashPayload(payload) };
 
   // EIFs built before the single-request client send a run as many uncompressed batches sharing one timestamp.
   if (parsed.data.dataSubjectIds.length > SUBJECTS_PER_MESSAGE) {
     return { statusCode: 413, error: `an uncompressed body carries at most ${SUBJECTS_PER_MESSAGE} dataSubjectIds` };
   }
-  return { ...payload, fingerprint: `batched:${payload.timestamp}`, wholeRun: false };
+  return payload;
 }
 
 function pack(items: string[], maxItems: number, maxBytes: number): string[][] {

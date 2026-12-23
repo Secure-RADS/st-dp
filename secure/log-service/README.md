@@ -8,7 +8,7 @@ Run, build, and debug events live in [`../telemetry-service`](../telemetry-servi
 
 The public domain carries the subject-access write and read paths:
 
-- `POST /subject-access` - sce-unit posts the data subjects of one run after a successful DC app run, using the ids PDM returned for that run. The bearer token is verified, so only an attested enclave can write its own algorithm's trail. Returns `202` once the run is queued and `409` if a different payload is already recorded for it.
+- `POST /subject-access` - sce-unit posts the data subjects of one run after a successful DC app run, using the ids PDM returned for that run. The bearer token is verified, so only an attested enclave can write its own algorithm's trail. Returns `202` once the run is queued and `409` if a different payload is already queued for it.
 - `GET /subject-access/{dataSubjectId}` - one data subject's chronological access entries as a key query.
 - `GET /subject-access` - a cursor-paginated view over all access events for the authority dashboard. `?limit=` caps at 1000 (default 500); pass the returned `nextCursor` as `?cursor=` until it is `null`. Scan order is not chronological.
 
@@ -24,9 +24,11 @@ After 5 receives a message moves to the dead-letter queue, which keeps it for 14
 
 ### Repeat requests
 
-Each run has one marker in `SubjectAccessRunTable`, keyed `(AlgorithmId, RunId)`, holding a hash of the payload and the first `receivedAt`. A different payload for the same run returns `409`. Once every message is queued the marker also gets `QueuedAt`, and the same payload then returns `202` without being queued again. Until then a resend queues the whole run, so a failed or partial enqueue can complete; rows are keyed by the payload, so any overlap overwrites identical rows. `QueuedAt` does not prove the rows were written.
+Once every message of a run is queued, the handler writes one marker to `SubjectAccessRunTable`, keyed `(AlgorithmId, RunId)`, with a hash of the payload. After that the same payload returns `202` without being queued again, and a different one returns `409`.
 
-Uncompressed batches from older EIFs never set `QueuedAt`, because more batches of the same run can follow.
+A run without a marker was not fully queued, so sending it again queues all of it. Rows are keyed by the payload, so messages from the earlier attempt write to the same rows. The marker does not prove the rows were written.
+
+Uncompressed batches from older EIFs never write a marker, because more batches of the same run can follow.
 
 ### Limits
 
@@ -36,7 +38,7 @@ Uncompressed batches from older EIFs never set `QueuedAt`, because more batches 
 | Decompressed body | 16 MiB, `413` above it |
 | Uncompressed body | 1,000 ids, `413` above it |
 
-Uncompressed JSON is still accepted for EIFs built before the single-request client, which send batches of 1,000 until their algorithm is re-registered. Those batches share one timestamp, which is what ties them to the run.
+Uncompressed JSON is still accepted for EIFs built before the single-request client, which send batches of 1,000 until their algorithm is re-registered.
 
 ## Authentication
 

@@ -7,7 +7,7 @@ import { parseSubjectAccessRequest, toMessageBatches } from "@srads/common/subje
 import type { APIGatewayProxyHandlerV2 } from "aws-lambda";
 import { requireEnclaveToken } from "../lib/auth.js";
 import { sendBatch } from "../lib/subjectAccessQueue.js";
-import { claimRun, markRunQueued } from "../lib/subjectAccessRuns.js";
+import { getQueuedFingerprint, markRunQueued } from "../lib/subjectAccessRuns.js";
 
 const ddb = DynamoDBDocumentClient.from(new DynamoDBClient({}));
 const sqs = new SQSClient({});
@@ -23,13 +23,13 @@ export const handler: APIGatewayProxyHandlerV2 = async (event) => {
   const authError = await requireEnclaveToken(event.headers.authorization, request.algorithmId, request.runId);
   if (authError) return jsonResponse(401, { error: authError });
 
-  const claim = await claimRun(ddb, runTable, request);
-  if (!claim) return jsonResponse(409, { error: "a different subject access payload is recorded for this run" });
-
   const accepted = jsonResponse(202, { ok: true, subjects: request.dataSubjectIds.length });
-  if (claim.queued) return accepted;
+  const queued = await getQueuedFingerprint(ddb, runTable, request);
+  if (queued && queued === request.fingerprint) return accepted;
+  if (queued) return jsonResponse(409, { error: "a different subject access payload is recorded for this run" });
 
-  await Promise.all(toMessageBatches(request, claim.receivedAt).map((bodies) => sendBatch(sqs, queueUrl, bodies)));
-  if (request.wholeRun) await markRunQueued(ddb, runTable, request);
+  const receivedAt = new Date().toISOString();
+  await Promise.all(toMessageBatches(request, receivedAt).map((bodies) => sendBatch(sqs, queueUrl, bodies)));
+  if (request.fingerprint) await markRunQueued(ddb, runTable, request, request.fingerprint);
   return accepted;
 };
