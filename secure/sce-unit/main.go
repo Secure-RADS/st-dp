@@ -39,14 +39,6 @@ func main() {
 	if cfg.TelemetryHost != "" {
 		timelineLog = &sharedlog.Client{Host: cfg.TelemetryHost, HTTPClient: cfg.telemetry().client()}
 	}
-	var accessLog *sharedlog.Client
-	if cfg.LogHost != "" {
-		accessLog = &sharedlog.Client{Host: cfg.LogHost, HTTPClient: cfg.logSvc().client()}
-		accessLog.Token = func() string {
-			token, _ := CurrentAccessToken()
-			return token
-		}
-	}
 	info, err := readRunInfo()
 	if err != nil {
 		failRun(timelineLog, cfg.AlgorithmId, runInfo{}, err)
@@ -92,7 +84,7 @@ func main() {
 		timelineLog.EmitEvent(cfg.AlgorithmId, &runID, sharedlog.EventDCAppCompleted, map[string]any{"outputBytes": len(output)})
 		// DSAR trail: record the data subjects the app used only after it ran successfully, so a run that
 		// never reached the DC app does not show up as an access.
-		if err := logSubjectAccess(accessLog, timelineLog, cfg.AlgorithmId, runID, subjectIDs); err != nil {
+		if err := logSubjectAccess(cfg, timelineLog, runID, subjectIDs); err != nil {
 			failRun(timelineLog, cfg.AlgorithmId, info, err)
 		}
 	}
@@ -173,7 +165,6 @@ func prepareRecordsFile(cfg runConfig, timelineLog *sharedlog.Client, runID stri
 	log.Printf("sce-unit: attested successfully, access token expires %s", tp.AccessTokenExpiresAt.Format(time.RFC3339))
 	setTokens(tp)
 	go refreshLoop(cfg, runID)
-	// Every event from here on carries the token.
 	timelineLog.EmitEvent(cfg.AlgorithmId, &runID, sharedlog.EventAttested, nil)
 
 	records, subjectIDs, err := fetchAllRecords(cfg, limit)

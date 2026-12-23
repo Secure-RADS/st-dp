@@ -36,13 +36,9 @@ const (
 type Client struct {
 	Host       string
 	HTTPClient *http.Client
-	// Token returns the current access token, or "" before attestation. A nil Token means this producer
-	// does not use the enclave channel and sends immediately without one (registry-service).
-	Token func() string
 }
 
-// EmitEvent sends one event. Once a token is available it is attached; before attestation the event is
-// sent without one and log-service records it as unauthenticated.
+// EmitEvent sends one event, unauthenticated and best-effort.
 func (c *Client) EmitEvent(algorithmID string, runID *string, event string, detail map[string]any) {
 	c.emit(algorithmID, runID, event, detail)
 }
@@ -63,17 +59,10 @@ func (c *Client) emit(algorithmID string, runID *string, event string, detail ma
 		return
 	}
 
-	c.send(body, "/events", "log event "+event, c.currentToken())
+	c.send(body, "/events", "log event "+event)
 }
 
-func (c *Client) currentToken() string {
-	if c.Token == nil {
-		return ""
-	}
-	return c.Token()
-}
-
-func (c *Client) send(body []byte, path, label, token string) {
+func (c *Client) send(body []byte, path, label string) {
 	ctx, cancel := context.WithTimeout(context.Background(), requestTimeout)
 	defer cancel()
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, "https://"+strings.TrimRight(c.Host, "/")+path, bytes.NewReader(body))
@@ -81,9 +70,6 @@ func (c *Client) send(body []byte, path, label, token string) {
 		return
 	}
 	req.Header.Set("Content-Type", "application/json")
-	if token != "" {
-		req.Header.Set("Authorization", "Bearer "+token)
-	}
 	client := c.HTTPClient
 	if client == nil {
 		client = http.DefaultClient
