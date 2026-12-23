@@ -1,14 +1,17 @@
 import { type DynamoDBDocumentClient, UpdateCommand } from "@aws-sdk/lib-dynamodb";
 import type { SubjectAccessRequest } from "@srads/common/subject-access";
 
-// Binds a run to the first payload logged for it and returns the run's receivedAt, or undefined when a different
-// payload holds the run. The marker does not mean the messages were queued: the same payload always passes, so a
-// resend after a failed enqueue or a lost response queues every message again.
+interface RunClaim {
+  receivedAt: string;
+  queued: boolean;
+}
+
+// Binds a run to the first payload logged for it. Returns undefined when a different payload holds the run.
 export async function claimRun(
   ddb: DynamoDBDocumentClient,
   table: string,
   request: SubjectAccessRequest,
-): Promise<string | undefined> {
+): Promise<RunClaim | undefined> {
   try {
     const { Attributes } = await ddb.send(
       new UpdateCommand({
@@ -20,9 +23,25 @@ export async function claimRun(
         ReturnValues: "ALL_NEW",
       }),
     );
-    return Attributes?.ReceivedAt as string;
+    return { receivedAt: Attributes?.ReceivedAt as string, queued: Attributes?.QueuedAt !== undefined };
   } catch (error) {
     if ((error as Error).name === "ConditionalCheckFailedException") return undefined;
     throw error;
   }
+}
+
+// Written only after every message is queued, so a resend after a partial enqueue still completes the run.
+export async function markRunQueued(
+  ddb: DynamoDBDocumentClient,
+  table: string,
+  { algorithmId, runId }: SubjectAccessRequest,
+): Promise<void> {
+  await ddb.send(
+    new UpdateCommand({
+      TableName: table,
+      Key: { AlgorithmId: algorithmId, RunId: runId },
+      UpdateExpression: "SET QueuedAt = :queuedAt",
+      ExpressionAttributeValues: { ":queuedAt": new Date().toISOString() },
+    }),
+  );
 }

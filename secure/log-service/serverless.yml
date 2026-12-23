@@ -41,8 +41,7 @@ provider:
     SUBJECT_ACCESS_TABLE: !Ref SubjectAccessTable
     SUBJECT_ACCESS_RUN_TABLE: !Ref SubjectAccessRunTable
     SUBJECT_ACCESS_QUEUE_URL: !Ref SubjectAccessQueue
-    # Enables attestation-token verification for subject-access ingest. Left unset in the baseline, which
-    # has no verifier.
+    # Attestation-token verification for subject-access ingest.
     VERIFIER_JWKS_URL: ${env:VERIFIER_JWKS_URL}
     VERIFIER_JWKS_PUBKEY_SHA256: ${env:VERIFIER_JWKS_PUBKEY_SHA256}
 

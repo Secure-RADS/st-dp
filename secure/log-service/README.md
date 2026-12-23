@@ -24,7 +24,9 @@ After 5 receives a message moves to the dead-letter queue, which keeps it for 14
 
 ### Repeat requests
 
-Each run has one marker in `SubjectAccessRunTable`, keyed `(AlgorithmId, RunId)`, holding a hash of the payload and the first `receivedAt`. A different payload for the same run returns `409`. The same payload always queues again and overwrites identical rows, so a resend is safe after a failed enqueue or a lost response. A marker alone does not prove the rows were written.
+Each run has one marker in `SubjectAccessRunTable`, keyed `(AlgorithmId, RunId)`, holding a hash of the payload and the first `receivedAt`. A different payload for the same run returns `409`. Once every message is queued the marker also gets `QueuedAt`, and the same payload then returns `202` without being queued again. Until then a resend queues the whole run, so a failed or partial enqueue can complete; rows are keyed by the payload, so any overlap overwrites identical rows. `QueuedAt` does not prove the rows were written.
+
+Uncompressed batches from older EIFs never set `QueuedAt`, because more batches of the same run can follow.
 
 ### Limits
 
@@ -39,8 +41,6 @@ Uncompressed JSON is still accepted for EIFs built before the single-request cli
 ## Authentication
 
 `POST /subject-access` verifies the ML-DSA-87 access token that verifier-service mints only after a successful Nitro attestation (`src/lib/jwt.ts` on the shared `@srads/common/jwt` verifier, with SPKI-pinned TLS on the JWKS fetch and `aud=log-service`; `VERIFIER_JWKS_URL` and `VERIFIER_JWKS_PUBKEY_SHA256` are required at startup). The token's `sub` must match the request's `algorithmId`, and the request's `runId` must match the token's `run_id`, so the trail cannot be written for another algorithm or run. The read paths are open, matching the PDM DSAR relay.
-
-The `rads` baseline has no verifier, so its log-service accepts subject-access writes without a token.
 
 ## Key model
 
