@@ -44,10 +44,6 @@
       "types": "./src/run.ts",
       "import": "./src/run.ts"
     },
-    "./subject-access": {
-      "types": "./src/subjectAccess.ts",
-      "import": "./src/subjectAccess.ts"
-    },
     "./telemetry": {
       "types": "./src/telemetry.ts",
       "import": "./src/telemetry.ts"

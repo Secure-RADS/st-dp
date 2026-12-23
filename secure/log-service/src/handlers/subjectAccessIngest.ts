@@ -3,9 +3,9 @@ import { SQSClient } from "@aws-sdk/client-sqs";
 import { DynamoDBDocumentClient } from "@aws-sdk/lib-dynamodb";
 import { requiredEnv } from "@srads/common/env";
 import { jsonResponse } from "@srads/common/http";
-import { parseSubjectAccessRequest, toMessageBatches } from "@srads/common/subject-access";
 import type { APIGatewayProxyHandlerV2 } from "aws-lambda";
 import { requireEnclaveToken } from "../lib/auth.js";
+import { parseSubjectAccessRequest, toMessageBatches } from "../lib/subjectAccessPayload.js";
 import { sendBatch } from "../lib/subjectAccessQueue.js";
 import { getQueuedFingerprint, markRunQueued } from "../lib/subjectAccessRuns.js";
 
