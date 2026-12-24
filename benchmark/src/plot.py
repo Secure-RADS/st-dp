@@ -96,8 +96,8 @@ PAPER_RC: dict[str, object] = {
     "axes.labelcolor": "#111111",
     "xtick.color": "#222222",
     "ytick.color": "#222222",
-    "figure.facecolor": "white",
-    "axes.facecolor": "white",
+    "figure.facecolor": "none",
+    "axes.facecolor": "none",
 }
 
 
@@ -122,7 +122,7 @@ def load() -> pd.DataFrame:
 
 def _save(fig: Figure, name: str) -> None:
     out = FIG_DIR / name
-    fig.savefig(out, bbox_inches="tight", pad_inches=PAD_INCHES, dpi=DPI)
+    fig.savefig(out, bbox_inches="tight", pad_inches=PAD_INCHES, dpi=DPI, transparent=True)
     plt.close(fig)
     logger.info("wrote {}", out.relative_to(ROOT))
 

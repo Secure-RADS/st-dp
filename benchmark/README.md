@@ -113,7 +113,7 @@ To export one sweep only, move other `results/raw/sweep-*.json` files aside firs
 
 ### Static paper figures (matplotlib)
 
-`make plots` reads `results/phase-timings.csv` and writes 300 DPI PNG figures to `results/figures/` without touching Grafana or the Cloudflare site:
+`make plots` reads `results/phase-timings.csv` and writes transparent 300 DPI PNG figures to `results/figures/` without touching Grafana or the Cloudflare site:
 
 - `sweep-phases.png`: stacked phase breakdown across all dataset sizes
 - `sweep-selected-phases.png`: stacked phase comparison at 10K, 80K, and 150K records
