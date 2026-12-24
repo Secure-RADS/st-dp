@@ -4,7 +4,7 @@ FROM sce-unit-base:latest AS sceunit
 # eif-build-base must be built locally first (see Makefile) - not pushed to GHCR yet.
 FROM eif-build-base:latest AS eifassets
 
-FROM golang:1.25-alpine AS build
+FROM golang:1.27-alpine AS build
 WORKDIR /src/secure/csav/registry-service
 COPY packages/go-common /src/packages/go-common
 COPY secure/csav/registry-service/go.mod secure/csav/registry-service/go.sum ./
@@ -12,7 +12,7 @@ RUN go mod download
 COPY secure/csav/registry-service/*.go secure/csav/registry-service/nsjail.cfg.tmpl ./
 RUN CGO_ENABLED=0 go build -o /registry-service .
 
-FROM alpine:3.20
+FROM alpine:3.25
 RUN apk add --no-cache skopeo umoci cpio
 COPY --from=nsjail / /opt/assets/nsjail-runtime/
 COPY --from=sceunit /sce-unit /opt/assets/sce-unit

@@ -1,18 +1,18 @@
 {
   "packages": [
-    "awscli2",
-    "bun",
-    "curl",
-    "docker-client",
-    "docker-compose",
-    "gnumake",
-    "go",
-    "jq",
-    "nodejs",
-    "openssh",
-    "openssl",
-    "pre-commit",
-    "python3"
+    "awscli2@latest",
+    "bun@latest",
+    "curl@latest",
+    "docker-client@latest",
+    "docker-compose@latest",
+    "gnumake@latest",
+    "go@latest",
+    "jq@latest",
+    "nodejs@latest",
+    "openssh@latest",
+    "openssl@latest",
+    "pre-commit@latest",
+    "python3@latest"
   ],
   "shell": {
     "init_hook": [

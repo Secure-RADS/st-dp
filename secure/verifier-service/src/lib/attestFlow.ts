@@ -11,7 +11,7 @@ export const attestBodySchema = z.object({
 
 export type AttestBody = z.infer<typeof attestBodySchema>;
 
-export interface RegisteredPcrs {
+interface RegisteredPcrs {
   PCR0: string;
   PCR1: string;
   PCR2: string;

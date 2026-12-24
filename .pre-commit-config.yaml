@@ -20,7 +20,7 @@ repos:
         exclude: ^((.*/)?cloudformation\.ya?ml(\.tmpl)?|(.*/)?serverless\.ya?ml)$
 
   - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.17.4
+    rev: v0.17.8
     hooks:
       - id: ruff
         args: [--fix]
@@ -29,7 +29,7 @@ repos:
         files: ^benchmark/.*\.py$
 
   - repo: https://github.com/koalaman/shellcheck-precommit
-    rev: v0.11.0
+    rev: v0.12.0
     hooks:
       - id: shellcheck
 
@@ -41,7 +41,7 @@ repos:
         args: [-c, .yamllint.yaml]
 
   - repo: https://github.com/igorshubovych/markdownlint-cli
-    rev: v0.50.0
+    rev: v0.50.1
     hooks:
       - id: markdownlint
         args: [--config, .markdownlint.yaml]

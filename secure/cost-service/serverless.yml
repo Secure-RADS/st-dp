@@ -9,7 +9,7 @@ build:
 
 provider:
   name: aws
-  runtime: nodejs24.x
+  runtime: nodejs26.x
   region: ${env:AWS_REGION}
   httpApi:
     cors: true

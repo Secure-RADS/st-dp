@@ -1,9 +1,8 @@
 # eif_build has no prebuilt binary upstream, so it's cargo-built from a pinned tag.
-FROM rust:1.94-alpine AS build
+FROM rust:1.100-alpine AS build
 RUN apk add --no-cache musl-dev git openssl-dev openssl-libs-static pkgconfig
-RUN git clone --branch v0.6.0 --depth 1 https://github.com/aws/aws-nitro-enclaves-image-format /src
+RUN git clone --branch v0.8.1 --depth 1 https://github.com/aws/aws-nitro-enclaves-image-format /src
 WORKDIR /src
-# Lockfile pins aws-smithy-runtime 1.8.6; newer 1.x releases break aws-config 1.1's endpoint import.
 COPY Cargo.lock /src/Cargo.lock
 RUN cargo build --release --locked -p eif_build
 
