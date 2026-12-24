@@ -38,6 +38,10 @@ jobs:
               - 'rads/csav/registry-service/**'
               - 'packages/common/**'
               - '.github/workflows/ci.yml'
+            'rads/log-service':
+              - 'rads/log-service/**'
+              - 'packages/common/**'
+              - '.github/workflows/ci.yml'
             'rads/telemetry-service':
               - 'rads/telemetry-service/**'
               - 'packages/common/**'
@@ -108,6 +112,10 @@ jobs:
               - '.github/workflows/ci.yml'
             'rads/csav/registry-service':
               - 'rads/csav/registry-service/**'
+              - 'packages/common/**'
+              - '.github/workflows/ci.yml'
+            'rads/log-service':
+              - 'rads/log-service/**'
               - 'packages/common/**'
               - '.github/workflows/ci.yml'
             'rads/telemetry-service':

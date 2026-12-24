@@ -18,6 +18,7 @@ units_secure=(
 
 units_rads=(
 	rads/result-consumer
+	rads/log-service
 	rads/telemetry-service
 	rads/cost-service
 	rads/pdm-service
@@ -40,6 +41,7 @@ declare -A DEPENDS=(
 	[secure/registry-image]="secure/csav secure/kms-service"
 	[secure/transparency-portal]=""
 	[rads/result-consumer]=""
+	[rads/log-service]=""
 	[rads/telemetry-service]=""
 	[rads/cost-service]=""
 	[rads/pdm-service]=""
@@ -185,6 +187,16 @@ unit_rads_result_consumer() {
 	sls rads/result-consumer --param="region=$region"
 }
 
+unit_rads_log_service() {
+	need LOG_HOST_RADS
+	local arn
+	arn=$(cert_for "$LOG_HOST_RADS")
+	sls rads/log-service \
+		--param="region=$region" \
+		--param="domainName=$LOG_HOST_RADS" \
+		--param="certificateArn=$arn"
+}
+
 unit_rads_telemetry_service() {
 	need TELEMETRY_HOST_RADS
 	local arn
@@ -206,7 +218,7 @@ unit_rads_cost_service() {
 }
 
 unit_rads_pdm_service() {
-	need PDM_HOST_RADS COST_HOST_RADS
+	need PDM_HOST_RADS LOG_HOST_RADS COST_HOST_RADS
 	local arn
 	arn=$(cert_for "$PDM_HOST_RADS")
 	sls rads/pdm-service \
@@ -227,7 +239,7 @@ unit_rads_registry_service() {
 
 unit_rads_execution_service() {
 	need EXECUTION_HOST_RADS PDM_HOST_RADS RADS_EXECUTOR_AMI_ID AVAILABILITY_ZONE \
-		TELEMETRY_HOST_RADS COST_HOST_RADS
+		LOG_HOST_RADS TELEMETRY_HOST_RADS COST_HOST_RADS
 	local arn images_bucket algorithm_table run_results_table vpc
 	arn=$(cert_for "$EXECUTION_HOST_RADS")
 	vpc=$(default_vpc)
@@ -267,6 +279,7 @@ deploy_unit() {
 	secure/registry-image) unit_secure_registry_image ;;
 	secure/transparency-portal) unit_secure_transparency_portal ;;
 	rads/result-consumer) unit_rads_result_consumer ;;
+	rads/log-service) unit_rads_log_service ;;
 	rads/telemetry-service) unit_rads_telemetry_service ;;
 	rads/cost-service) unit_rads_cost_service ;;
 	rads/pdm-service) unit_rads_pdm_service ;;

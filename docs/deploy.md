@@ -15,7 +15,7 @@ The lists below reflect the dependency order the script uses.
 | Tree | Units |
 | --- | --- |
 | `secure` | storage, verifier-service, result-consumer, log-service, telemetry-service, cost-service, pdm-service, kms-service, csav, execution-service, registry-image, transparency-portal |
-| `rads` | result-consumer, telemetry-service, cost-service, pdm-service, registry-service, execution-service, transparency-portal |
+| `rads` | result-consumer, log-service, telemetry-service, cost-service, pdm-service, registry-service, execution-service, transparency-portal |
 
 A full tree deploy runs every unit. Named units deploy only what you name; dependencies are not
 deployed automatically.
@@ -30,7 +30,7 @@ the discoverable values first.
 ```sh
 scripts/deploy.sh deploy all
 scripts/deploy.sh deploy secure
-scripts/deploy.sh deploy rads rads/telemetry-service
+scripts/deploy.sh deploy rads rads/log-service
 ```
 
 ## Manual workflow
@@ -88,7 +88,7 @@ AWS returns a value, so variables set for those keys only apply when the lookup 
 | `RADS_EXECUTOR_AMI_ID`, `SCE_ENCLAVE_AMI_ID` | arm64 AL2023 AMIs; overwritten from SSM on every run |
 | `CERT_ARN_RADS`, `CERT_ARN_SECURE_RADS` | us-east-1 certificates for the two portals |
 | `TRANSPARENCY_DOMAIN_RADS`, `TRANSPARENCY_DOMAIN_SECURE_RADS` | portal hostnames |
-| `LOG_HOST_SECURE_RADS` | log-service hostname |
+| `LOG_HOST_RADS`, `LOG_HOST_SECURE_RADS` | log-service hostnames |
 | `TELEMETRY_HOST_RADS`, `TELEMETRY_HOST_SECURE_RADS` | telemetry-service hostnames |
 | `COST_HOST_RADS`, `COST_HOST_SECURE_RADS` | cost-service hostnames |
 | `PDM_HOST`, `PDM_HOST_RADS`, `PDM_MTLS_HOST` | PDM hostnames; `PDM_MTLS_HOST` is the mTLS-only count endpoint |
