@@ -1,4 +1,4 @@
-FROM ghcr.io/astral-sh/uv:python3.12-trixie-slim AS build
+FROM ghcr.io/astral-sh/uv:python3.15-trixie-slim AS build
 WORKDIR /app
 
 ENV UV_COMPILE_BYTECODE=1
@@ -14,7 +14,7 @@ COPY main.py pyproject.toml uv.lock ./
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --locked
 
-FROM python:3.12-slim
+FROM python:3.15-slim
 COPY --from=build /app /app
 
 ENV PYTHONUNBUFFERED=1

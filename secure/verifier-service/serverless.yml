@@ -11,7 +11,7 @@ build:
 
 provider:
   name: aws
-  runtime: nodejs24.x
+  runtime: nodejs26.x
   region: ${env:AWS_REGION}
   httpApi:
     disableDefaultEndpoint: true # mTLS is only enforced on the custom domain below - the default execute-api endpoint bypasses it entirely.

@@ -49,7 +49,7 @@ Expiry behavior: access tokens live **2 hours** (`ACCESS_TOKEN_TTL_SECONDS` in `
 
 The AWS Nitro root cert (`certs/AWS_NitroEnclaves_Root-G1.pem`) is pinned/committed here, not fetched at runtime - downloaded from `https://aws-nitro-enclaves.amazonaws.com/AWS_NitroEnclaves_Root-G1.zip` per AWS's own documented distribution channel.
 
-Bun is used as the local dev/bundle tool only (`bun install`) - the Lambda itself runs on the standard `nodejs24.x` runtime, no custom Bun runtime layer. (ML-DSA signing goes through the runtime's WebCrypto, which needs Node.js 24.7+.)
+Bun is used as the local dev/bundle tool only (`bun install`) - the Lambda itself runs on the standard `nodejs26.x` runtime, no custom Bun runtime layer. (ML-DSA signing goes through the runtime's WebCrypto, which needs Node.js 24.7+.)
 
 ## Prerequisites (manual, one-time, outside this repo's IaC)
 

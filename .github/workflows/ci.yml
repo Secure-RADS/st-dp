@@ -20,7 +20,7 @@ jobs:
       portal: ${{ steps.portal.outputs.changes }}
       python: ${{ steps.python.outputs.changes }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - id: ts_lint
@@ -215,7 +215,7 @@ jobs:
       matrix:
         package: ${{ fromJSON(needs.changes.outputs.ts_lint) }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: 1.x
@@ -233,7 +233,7 @@ jobs:
       matrix:
         package: ${{ fromJSON(needs.changes.outputs.ts_typecheck) }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: 1.x
@@ -251,7 +251,7 @@ jobs:
       matrix:
         package: ${{ fromJSON(needs.changes.outputs.portal) }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: 1.x
@@ -265,11 +265,11 @@ jobs:
     if: needs.changes.outputs.python != '[]'
     runs-on: blacksmith-2vcpu-ubuntu-2404
     steps:
-      - uses: actions/checkout@v5
-      - uses: astral-sh/setup-uv@v6
-      - run: uvx ruff==0.17.4 check .
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+      - run: uvx ruff==0.17.8 check .
         working-directory: benchmark
-      - run: uvx ruff==0.17.4 format --check .
+      - run: uvx ruff==0.17.8 format --check .
         working-directory: benchmark
 
   go:
@@ -281,8 +281,8 @@ jobs:
       matrix:
         module: ${{ fromJSON(needs.changes.outputs.go) }}
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-go@v6
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
         with:
           go-version-file: ${{ matrix.module }}/go.mod
           cache-dependency-path: ${{ matrix.module }}/go.*

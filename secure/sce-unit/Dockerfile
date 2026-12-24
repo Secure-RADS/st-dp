@@ -1,4 +1,4 @@
-FROM golang:1.25-alpine AS build
+FROM golang:1.27-alpine AS build
 WORKDIR /src/secure/sce-unit
 RUN apk add --no-cache ca-certificates
 COPY packages/go-common /src/packages/go-common

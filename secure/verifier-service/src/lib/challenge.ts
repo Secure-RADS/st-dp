@@ -9,7 +9,7 @@ const tableName = requiredEnv("ATTESTATION_CHALLENGE_TABLE");
 
 // Long enough for one vsock-proxied attestation round-trip, short enough that an intercepted challenge is not
 // useful for long. The document itself is bound to the challenge nonce, so the TTL is the replay backstop.
-export const CHALLENGE_TTL_SECONDS = 60;
+const CHALLENGE_TTL_SECONDS = 60;
 
 export interface Challenge {
   challenge: string;

@@ -1,6 +1,6 @@
 services:
   db:
-    image: postgres:16-alpine
+    image: postgres:19-alpine
     environment:
       POSTGRES_USER: bench
       POSTGRES_PASSWORD: bench
@@ -17,7 +17,7 @@ services:
     image: grafana/grafana-image-renderer:3.12.9
 
   grafana:
-    image: grafana/grafana-oss:11.3.0
+    image: grafana/grafana-oss:13.0.2
     depends_on:
       db:
         condition: service_healthy

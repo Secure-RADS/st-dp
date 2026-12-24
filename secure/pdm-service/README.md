@@ -10,7 +10,7 @@ Serverless Framework v4, TypeScript. The Personal Data Management Service: store
 
 The `records` and `subject` routes are plain server-auth TLS and the HTTP API sets `cors: true` for the transparency portal. `count` lives on a separate HTTP API and custom domain that enforce mTLS. The `records` route's identity proof is the attestation-backed access token, not a client cert (which would be extractable from the EIF). There is no verifier round-trip per request anymore - claims and expiry are defined in verifier-service's README (access JWTs, ML-DSA-87, `iss=verifier-service`, `aud` includes `pdm-service`, `sub=algorithmId`).
 
-Bun is used as the local dev/bundle tool only (`bun install`) - the Lambda itself runs on the standard `nodejs24.x` runtime, no custom Bun runtime layer. (ML-DSA verification goes through the runtime's WebCrypto, which needs Node.js 24.7+.)
+Bun is used as the local dev/bundle tool only (`bun install`) - the Lambda itself runs on the standard `nodejs26.x` runtime, no custom Bun runtime layer. (ML-DSA verification goes through the runtime's WebCrypto, which needs Node.js 24.7+.)
 
 ## Prerequisites (manual, one-time, outside this repo's IaC)
 

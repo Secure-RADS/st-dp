@@ -12,18 +12,18 @@
     "knip": "knip"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.5.10",
-    "@types/aws-lambda": "^8.10.152",
-    "@types/node": "^22.0.0",
-    "knip": "^6.32.2",
-    "serverless": "^4.4.0",
-    "typescript": "^5.7.0"
+    "@biomejs/biome": "^2.6.12",
+    "@types/aws-lambda": "^8.10.166",
+    "@types/node": "^26.6.12",
+    "knip": "^6.58.0",
+    "serverless": "^4.50.0",
+    "typescript": "^7.1.2"
   },
   "dependencies": {
-    "@aws-sdk/client-dynamodb": "^3.700.0",
-    "@aws-sdk/client-kms": "^3.700.0",
-    "@aws-sdk/lib-dynamodb": "^3.700.0",
+    "@aws-sdk/client-dynamodb": "^3.1197.0",
+    "@aws-sdk/client-kms": "^3.1197.0",
+    "@aws-sdk/lib-dynamodb": "^3.1197.0",
     "@srads/common": "file:../../packages/common",
-    "zod": "^4.6.5"
+    "zod": "^4.6.7"
   }
 }
