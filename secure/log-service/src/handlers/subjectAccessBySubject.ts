@@ -2,7 +2,7 @@ import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import { DynamoDBDocumentClient } from "@aws-sdk/lib-dynamodb";
 import { requiredEnv } from "@srads/common/env";
 import { jsonResponse } from "@srads/common/http";
-import { queryAccesses } from "@srads/subject-access";
+import { queryAccesses } from "@srads/common/subject-access";
 import type { APIGatewayProxyHandlerV2 } from "aws-lambda";
 import { z } from "zod";
 

@@ -1,7 +1,7 @@
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import { DynamoDBDocumentClient } from "@aws-sdk/lib-dynamodb";
 import { requiredEnv } from "@srads/common/env";
-import { parseSubjectAccessMessage, writeAccesses } from "@srads/subject-access";
+import { parseSubjectAccessMessage, writeAccesses } from "@srads/common/subject-access";
 import type { SQSHandler } from "aws-lambda";
 
 const ddb = DynamoDBDocumentClient.from(new DynamoDBClient({}));

@@ -3,7 +3,7 @@ import { SQSClient } from "@aws-sdk/client-sqs";
 import { DynamoDBDocumentClient } from "@aws-sdk/lib-dynamodb";
 import { requiredEnv } from "@srads/common/env";
 import { jsonResponse } from "@srads/common/http";
-import { parseSubjectAccessRequest, queueSubjectAccess } from "@srads/subject-access";
+import { parseSubjectAccessRequest, queueSubjectAccess } from "@srads/common/subject-access";
 import type { APIGatewayProxyHandlerV2 } from "aws-lambda";
 
 const queue = {

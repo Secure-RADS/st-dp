@@ -12,7 +12,7 @@ Run and debug events live in [`../telemetry-service`](../telemetry-service).
 
 ## Ingest and queue
 
-Same flow as [`../../secure/log-service`](../../secure/log-service), without the attested token. Both use [`../../packages/subject-access`](../../packages/subject-access).
+Same flow as [`../../secure/log-service`](../../secure/log-service), without the attested token. Both use [`../../packages/common/src/subject-access`](../../packages/common/src/subject-access).
 
 The body is gzip-compressed JSON, `{algorithmId, runId, dataSubjectIds, timestamp}`, sent as `Content-Type: application/gzip` with every data subject of the run in one request. Uncompressed JSON is accepted up to 1,000 ids and never writes a run marker; that path exists for older Secure-RADS EIFs, and the executor does not use it.
 

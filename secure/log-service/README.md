@@ -14,7 +14,7 @@ The public domain carries the subject-access write and read paths:
 
 ## Ingest and queue
 
-Parsing, queueing, and table access live in [`../../packages/subject-access`](../../packages/subject-access), shared with the rads log-service.
+Parsing, queueing, and table access live in [`../../packages/common/src/subject-access`](../../packages/common/src/subject-access), shared with the rads log-service.
 
 The body is gzip-compressed JSON, `{algorithmId, runId, dataSubjectIds, timestamp}`, sent as `Content-Type: application/gzip` with every data subject of the run in one request. HTTP APIs base64-encode a body by content type, and the handler decodes and decompresses it.
 
