@@ -23,7 +23,7 @@ help:
 	@echo "  make seed      # generate dataset, upload algorithms, BatchWrite PDM"
 	@echo "  make run       # rebuild + register the algorithm, then size sweep (override REPS= TREES=)"
 	@echo "  make export    # results/raw/ -> phase-timings.csv"
-	@echo "  make plots     # phase-timings.csv -> results/figures/*.png"
+	@echo "  make plots     # phase-timings.csv -> results/figures/*.{png,pdf,svg}"
 	@echo "  make report    # export + render + deploy the dashboard site"
 	@echo "  make site      # render the Grafana dashboard -> results/site/index.html"
 	@echo "  make site-deploy # publish results/site to Cloudflare Workers"
@@ -50,7 +50,7 @@ export:
 	uv run python -m export
 
 plots:
-	uv run python -m plot $(PLOT_FLAGS)
+	uv run python -m plot
 
 report: export site-deploy
 

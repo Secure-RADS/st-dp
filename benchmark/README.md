@@ -14,7 +14,7 @@ From `benchmark/`:
 make seed      # generate + upload + BatchWrite PDM
 make run       # rebuild + register the algorithm, then size sweep (needs a prior seed, or existing PDM rows)
 make export    # results/raw/ -> phase-timings.csv
-make plots     # phase-timings.csv -> results/figures/*.png
+make plots     # phase-timings.csv -> results/figures/*.{png,pdf,svg}
 make report    # export + render + deploy the dashboard site
 make all       # seed + run + report
 ```
@@ -113,17 +113,16 @@ To export one sweep only, move other `results/raw/sweep-*.json` files aside firs
 
 ### Static paper figures (matplotlib)
 
-`make plots` reads `results/phase-timings.csv` and writes transparent 300 DPI PNG figures to `results/figures/` without touching Grafana or the Cloudflare site:
+`make plots` reads `results/phase-timings.csv` and writes transparent figures to `results/figures/` in 600 DPI PNG, vector PDF (embedded TrueType fonts), and vector SVG without touching Grafana or the Cloudflare site:
 
-- `sweep-phases.png`: stacked phase breakdown across all dataset sizes
-- `sweep-selected-phases.png`: stacked phase comparison at 10K, 80K, and 150K records
-- `sweep-scaling.png`: total execution time vs dataset size (with LOWESS trend overlay; pass `PLOT_FLAGS=--no-smooth` or `uv run python -m plot --no-smooth` for raw lines only)
-- `sweep-cost.png`: total estimated execution cost vs dataset size
-- `sweep-cost-services.png`: mean execution cost broken down by AWS service
+- `sweep-phases.{png,pdf,svg}`: stacked phase breakdown across all dataset sizes
+- `sweep-selected-phases.{png,pdf,svg}`: stacked phase comparison at 10K, 80K, and 150K records
+- `sweep-scaling.{png,pdf,svg}`: total execution time vs dataset size
+- `sweep-cost.{png,pdf,svg}`: total estimated execution cost vs dataset size
+- `sweep-cost-services.{png,pdf,svg}`: mean execution cost broken down by AWS service
 
 ```sh
 make plots
-make plots PLOT_FLAGS=--no-smooth
 ```
 
 ### Dashboard (Grafana)
@@ -182,7 +181,7 @@ Result delivery starts when the DC app finishes in both trees, so secure-rads in
 | `Makefile` | `seed` / `run` / `export` / `plots` / `report` / `site` / `site-deploy` / `all` |
 | `src/execute.py` | Setup and size sweep (`--setup-only`, `--skip-*`) |
 | `src/export.py` | Raw JSON + telemetry-service → `phase-timings.csv` |
-| `src/plot.py` | `phase-timings.csv` → static paper PNG figures |
+| `src/plot.py` | `phase-timings.csv` → static paper figures (PNG, PDF, SVG) |
 | `src/lib/catalog.py` | `ApiGatewayService` / `Ec2HttpService` catalog |
 | `src/lib/config.py` | Trial constants + `resolve()` |
 | `src/lib/tree.py` | `Tree` StrEnum |
