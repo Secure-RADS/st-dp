@@ -1,112 +1,112 @@
 # ST-DP
 
 Research proof of concept of the Secure Computing Environment (SCE) in the Secure and Transparent Data
-Processing (ST-DP) architecture on AWS Nitro Enclaves, with the fully trusted RADS baseline included
-alongside it for comparison. It accompanies a research paper that is not published yet; citation
-details will be added with the publication.
+Processing (ST-DP) architecture on AWS Nitro Enclaves, designed to support the GDPR principle of
+transparency (Art. 5(1)) and right of access (Art. 15) in consent-centric workflows. Personal data
+stays encrypted outside the enclave and is decrypted and processed only inside a remotely attested
+enclave running an approved algorithm, so an untrusted Data Controller never sees raw personal
+records. The enclave writes processing records to the Log Service to provide auditable ex-post
+transparency for Data Subjects.
 
-A Data Controller's algorithm runs inside an attested enclave over a data subject's personal data, so
-the data is processed without the Data Controller ever seeing it. RADS is the baseline; Secure-RADS
-extends it with the security controls required for protected personal-data computation, including
-KMS-backed encryption and enclave attestation.
+This repository pairs the Nitro Enclave SCE (`secure/`, Secure-RADS) with a trusted Docker baseline
+Computing Environment (`rads/`, RADS) configured with matching per-run compute limits for performance
+and overhead comparison.
 
-This is not production software. It is published so the design and measurements can be inspected and
-reproduced. There is no support commitment and no security guarantee. It is licensed under the
-Apache License 2.0; see [License](#license).
+This is not production software. It accompanies an accepted conference paper (camera-ready in
+progress) so the design and measurements can be inspected and reproduced. There is no support
+commitment and no security guarantee. Licensed under the Apache License 2.0; see [License](#license).
 
 ## Architecture
 
 ![ST-DP architecture](docs/images/st-dp-architecture.png)
 
-ST-DP separates the entity that decides why personal data is processed from the services that hold,
-process, and record that processing. Green lines are data flows, purple lines are algorithm flows,
-and orange lines are remote attestation.
+ST-DP separates the Data Controller that decides why personal data is processed from the services
+that store, process, and audit it. Green lines are data flows, purple lines are algorithm flows, and
+orange lines are remote attestation.
 
-- **Data Subject (DS)** gives consent and personal data, and queries how the data was used.
-- **Personal Data Management (PDM)** stores personal data against its consent and algorithm, serves it only to an attested SCE, and answers DS queries by querying the Log Service.
-- **Algorithm Registry (AR)** holds algorithms that were vetted and validated against a consent, and registers their measurements with the Verifier. In this PoC, registry-service performs the registration; algorithm vetting and consent approval are out of scope.
-- **Verifier** stores the expected measurements per algorithm and issues a signed, time-constrained token to an SCE that attests correctly.
-- **Key Management Service (KMS)** releases the data-encryption key only to an SCE holding a valid verifier token.
-- **Log Service** holds the data-subject access trail that supports DS and Supervisory Authority queries.
-- **Telemetry Service** holds the best-effort build and run timeline used for performance, debugging, and benchmark exports.
-- **Secure Computing Environment (SCE)** fetches encrypted records, decrypts them, runs the DC's algorithm inside the enclave, and records the run with the Log Service.
+Execution runs in two phases: a build phase packages a Data Controller's image into a registered
+artifact, and an execution phase runs that artifact over personal data and delivers results to a
+per-run webhook. Both implementations deploy side by side in the same AWS account and region.
 
-This repo implements the SCE and the supporting services needed to run and inspect it. Consent capture,
-algorithm vetting, and consent-to-algorithm validation are not implemented. The Supervisory Authority
-role is served by the transparency portal's authority view, a read-only dashboard rather than a separate
-service.
+| Aspect | SCE (`secure/`, Secure-RADS) | CE baseline (`rads/`, RADS) |
+| --- | --- | --- |
+| Isolation | AWS Nitro Enclave with `nsjail` sandbox | Plain EC2 Docker container |
+| Attestation and keys | Verifier PCR check and KMS-backed key unwrap | None |
+| Data at rest | Envelope-encrypted records in PDM | Plaintext records in PDM |
+| Result delivery | Enclave-signed async webhook (`result-consumer` verifies) | Unsigned async webhook (`result-consumer` stores) |
+| AWS resource prefix | `secure-rads-` | `rads-` |
 
-## rads (baseline)
+This PoC focuses on implementing and evaluating the SCE, with the Algorithm Registry, Verifier, KMS,
+PDM, and Log Service implemented as supporting services. Consent capture, algorithm vetting, and
+consent-to-algorithm validation are out of scope; the Supervisory Authority role is served by the
+transparency portal's read-only authority view.
 
-[`rads/`](rads/) is the fully-trusted baseline sibling: no KMS, no Nitro enclave, no verifier. A data controller's docker image tarball is uploaded to the registry-service (`rads/csav/registry-service`), stored raw in S3, and recorded as `algorithmId -> S3 path` in DynamoDB. At run time the execution-service (`rads/sce/execution-service`) launches a plain EC2 executor that docker-loads the image, fetches records from PDM into `records.json`, and runs the app with `RECORDS_PATH` / `RESULT_PATH`. The result file is POSTed asynchronously, unsigned, to a per-run webhook (result-consumer stores it for `GET /run/{runId}`); stdout is the diagnostic fallback. The same telemetry-service records the run timeline.
-
-Every rads AWS resource is prefixed `rads-`; every secure-rads resource is prefixed `secure-rads-`, so both systems deploy and run side by side in one account/region.
-
-## The two phases
-
-**Build phase (CSAV).** A Data Controller uploads an OCI image and assigns it an `algorithmId`. registry-service unpacks the image (daemonless: skopeo + umoci), layers the SCE Unit and nsjail on top, and builds a single Nitro Enclave Image File (EIF). It registers the EIF's PCR measurements against that `algorithmId` with the Verifier Service (over mTLS) and stores the EIF in S3, recording `algorithmId -> S3 path` in DynamoDB.
-
-**Execution phase (SCE).** A caller POSTs an `algorithmId` to the API Gateway and Lambda execution-service control plane, which launches a per-run Nitro Enclave parent EC2 instance. Inside, the SCE Unit seeds enclave entropy from the NSM, attests to the Verifier Service, and - once attestation passes - fetches that algorithm's records from the PDM Service, gets the data key unwrapped by the KMS Service, decrypts them, and writes `records.json` for the jailed Data Controller app (`RECORDS_PATH` / `RESULT_PATH`, same file contract as rads). Results come back asynchronously: `/run` returns a `runId` immediately, the enclave signs the result with its attested key and POSTs it to a per-run webhook; when that webhook is result-consumer, it verifies the signature and `GET /run/{runId}` reads the stored result.
-
-Throughout both phases every component posts timestamped events to the telemetry-service, so a run's full timeline - build to execution - can be exported for benchmarking. The log-service records only the subject-access trail. Components also report selected, attributable AWS operations to the cost-service, keyed by the same `(AlgorithmId, runId)`, so their estimated costs can be summed per AWS service ([`docs/cost-service.md`](docs/cost-service.md)). Event-by-event plaintext flows: [`docs/e2e-rads.txt`](docs/e2e-rads.txt), [`docs/e2e-secure-rads.txt`](docs/e2e-secure-rads.txt).
+See [`docs/architecture.md`](docs/architecture.md) for component responsibilities, build and execution
+mechanics, and observability.
 
 ## Quick start
 
-Everything runs through [Devbox](https://www.jetify.com/docs/devbox/) with a running Docker daemon and
-AWS credentials in the ignored `.aws/credentials` file. See
-[`docs/getting-started.md`](docs/getting-started.md) for a new account and
-[`docs/running.md`](docs/running.md) for requirements, cost warnings, and the full make target list.
+Commands run through [Devbox](https://www.jetify.com/docs/devbox/) with a running Docker daemon and
+AWS credentials in the ignored `.aws/credentials` file. For a new AWS account, start with
+[`docs/getting-started.md`](docs/getting-started.md).
 
 ```sh
 devbox shell
-make up             # start the CSAV EC2 host and wait for registry-service
-make secure-rads    # build, seed, and run all five samples
-make down           # stop the CSAV EC2 host when finished
+make up                            # start the CSAV EC2 host and wait for registry-service
+make secure-rads WEBHOOK_URL=...   # build, seed, and run all five samples
+make down                          # stop the CSAV EC2 host when finished
 ```
 
-Everything here is billable: the CSAV host stays up until `make down`, and every run launches an EC2
-instance. Use a dedicated research account.
+Set `WEBHOOK_URL` to `result-consumer`'s `ResultWebhookUrl` to store results and poll
+`GET /run/{runId}?algorithmId={algorithmId}`, or to a Data Controller webhook URL. See
+[`docs/running.md`](docs/running.md) for the full target list, baseline `make rads` commands, and CSV
+exports.
+
+Everything here creates billable AWS resources: the CSAV host stays up until `make down`, and every
+run launches a per-run EC2 instance. Use a dedicated research account.
+
+## Repository overview
+
+| Path | Contents |
+| --- | --- |
+| [`secure/`](secure/) and [`rads/`](rads/) | Nitro Enclave SCE (`secure-rads-`) and trusted Docker CE baseline (`rads-`) |
+| [`secure/samples/`](secure/samples/README.md) and [`rads/samples/`](rads/samples/README.md) | Five sample Data Controller apps across Python, Go, Node, and Rust |
+| [`seeding/`](seeding/README.md) | Synthetic dataset generator and DynamoDB seeders for both trees |
+| [`secure/transparency-portal/`](secure/transparency-portal/README.md) and [`rads/transparency-portal/`](rads/transparency-portal/README.md) | Data Subject access lookup and Supervisory Authority read-only dashboard |
+| [`benchmark/`](benchmark/README.md) | SCE vs CE size sweeps (10k to 150k synthetic e-health records), paper figures, local Grafana stack, and [live report](https://benchmark.secure-rads.org) |
 
 ## Documentation
 
-- [`docs/getting-started.md`](docs/getting-started.md) - local prerequisites, AWS credentials, and a
-  full deployment in a new account and region.
-- [`docs/running.md`](docs/running.md) - requirements, cost and account safety, make targets, CSV
-  exports.
-- [`docs/deploy.md`](docs/deploy.md) - the single deploy entrypoint and the manual CI pipeline.
-- [`docs/cost-service.md`](docs/cost-service.md) - how per-run AWS costs are metered.
-- [`docs/e2e-rads.txt`](docs/e2e-rads.txt), [`docs/e2e-secure-rads.txt`](docs/e2e-secure-rads.txt) -
-  event-by-event plaintext flows for the build and execution phases.
+| Document | Scope |
+| --- | --- |
+| [`docs/architecture.md`](docs/architecture.md) | Component responsibilities, RADS baseline, build and execution phases, and observability |
+| [`docs/getting-started.md`](docs/getting-started.md) | Local prerequisites, AWS credentials, worktree setup, and deployment in a new account and region |
+| [`docs/running.md`](docs/running.md) | Operating requirements, cost safety, make targets, and CSV exports |
+| [`docs/deploy.md`](docs/deploy.md) | Single deploy script (`scripts/deploy.sh`) and manual CI workflow |
+| [`docs/cost-service.md`](docs/cost-service.md) | Per-run AWS cost metering design, pricing, and excluded costs |
+| [`docs/limitations.md`](docs/limitations.md) | Accepted PoC scope limitations and security caveats |
+| [`docs/e2e-secure-rads.txt`](docs/e2e-secure-rads.txt) | Event-by-event build and execution trace for Secure-RADS |
+| [`docs/e2e-rads.txt`](docs/e2e-rads.txt) | Event-by-event build and execution trace for RADS |
 
 ## Known limitations
 
-These are accepted as PoC scope.
-
-- Registry `/upload` is open to anything allowed by the CSAV security group, with no authentication.
-  Rebuilding an existing `algorithmId` moves its KMS key policy to the new PCRs.
-- Execution-service `POST /run` and `GET /run/{runId}` are unauthenticated and have no concurrency cap.
-- Log-service subject-access read endpoints and the transparency portal authority view are public.
-- Telemetry and cost ingest endpoints are unauthenticated.
-- The enclave reads its webhook URL from the untrusted parent host's `runInfo`.
-  Results stay signed, so a swapped URL can redirect or withhold a result but not forge one.
-- Record encryption uses AES-GCM without associated data (AAD).
-- Each deploy re-derives TLS pins from the live endpoints (trust on first use).
-- The deploy workflow can be dispatched from any branch, and its OIDC role is broad.
-- Executor and enclave hosts have no maximum lifetime.
-- Telemetry exports are unpaginated and bounded by the 6 MB Lambda response limit.
-- rads DC containers run on the default Docker network.
+Several PoC shortcuts make this deployment unsafe outside an isolated research account: the registry,
+execution, telemetry, and cost endpoints are unauthenticated, subject-access read routes and the
+authority portal view are public, TLS pins are trust-on-first-use per deploy, and executor and
+enclave hosts have no maximum lifetime. See [`docs/limitations.md`](docs/limitations.md) for the full
+list of accepted limitations.
 
 ## Ongoing work
 
 This PoC is under active development until the paper is camera ready. Outstanding work identified
-during the PoC is tracked as open issues on the repository's
-[issue tracker](https://github.com/Secure-RADS/st-dp/issues). Contributions that address those
-issues are welcome.
+during the PoC is tracked on the repository's
+[issue tracker](https://github.com/Secure-RADS/st-dp/issues). Contributions that address those issues
+are welcome.
 
 ## Contributing
 
-See [`CONTRIBUTING.md`](CONTRIBUTING.md) for the dev environment, the checks to run, and the pull
-request expectations. Participation is covered by [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md).
+See [`CONTRIBUTING.md`](CONTRIBUTING.md) for the dev environment, required checks, and pull request
+expectations. Participation is covered by [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md).
 
 Report vulnerabilities privately as described in [`SECURITY.md`](SECURITY.md). Do not open a public
 issue for them.
@@ -119,5 +119,5 @@ contributions.
 
 ## Citation
 
-The paper this work supports is not published yet. Citation details, and a `CITATION.cff`, will be
-added when it is.
+The accepted conference paper this work supports is not published yet. Citation details, and a
+`CITATION.cff`, will be added when it is.
