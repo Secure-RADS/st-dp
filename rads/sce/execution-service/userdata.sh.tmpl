@@ -34,8 +34,8 @@ DOCKER_LOAD_LOG="$RUN_DIR/docker-load.log"
 
 # Emit one run-timeline checkpoint via log-service HTTP (same path as secure-rads). Best-effort.
 emit_event() {
-  "$TOOLS_BIN" checkpoint "$ALGORITHM_ID" "$RUN_ID" "$1" > /tmp/checkpoint.json
-  curl -sS -X POST "https://$TELEMETRY_HOST/events" -H 'content-type: application/json' \
+  "$TOOLS_BIN" checkpoint "$ALGORITHM_ID" "$RUN_ID" "$1" > /tmp/checkpoint.json || return 0
+  curl -sS --max-time 5 -X POST "https://$TELEMETRY_HOST/events" -H 'content-type: application/json' \
     -d @/tmp/checkpoint.json >/dev/null || true
 }
 
@@ -45,17 +45,18 @@ finish() {
   set +e
   TOKEN=$(curl -s -X PUT "http://169.254.169.254/latest/api/token" -H "X-aws-ec2-metadata-token-ttl-seconds: 21600")
   INSTANCE_ID=$(curl -s -H "X-aws-ec2-metadata-token: $TOKEN" http://169.254.169.254/latest/meta-data/instance-id)
-  "$TOOLS_BIN" run-result "$STATUS" "$INSTANCE_ID" "$RESULT_FILE" "$OUTPUT_FILE" "$DOCKER_LOAD_LOG" "$RUN_ID" "$ALGORITHM_ID" > /tmp/result.json
+  "$TOOLS_BIN" run-result "$STATUS" "$INSTANCE_ID" "$RESULT_FILE" "$OUTPUT_FILE" "$DOCKER_LOAD_LOG" "$RUN_ID" "$ALGORITHM_ID" "${RESULT_ERROR[@]}" > /tmp/result.json
   # --retry covers timeouts, 408, 429, and 5xx; any other non-2xx is final.
   curl -sS --fail-with-body --max-time 30 --retry 3 --retry-connrefused -X POST "$WEBHOOK_URL" \
     -H 'content-type: application/json' --data-binary @/tmp/result.json || true
   "$TOOLS_BIN" executor-finished "$STATUS" "$INSTANCE_ID" "$ALGORITHM_ID" "$RUN_ID" > /tmp/log-event.json
-  curl -sS -X POST "https://$TELEMETRY_HOST/events" -H 'content-type: application/json' \
+  curl -sS --max-time 5 -X POST "https://$TELEMETRY_HOST/events" -H 'content-type: application/json' \
     -d @/tmp/log-event.json >/dev/null || true
   # The runtime estimate is captured before this cost POST and the terminate request.
   emit_cost ec2 instance "$(( $(date +%s) - {{.LaunchEpoch}} ))"
   aws ec2 terminate-instances --instance-ids "$INSTANCE_ID" --region "$REGION" || true
 }
+RESULT_ERROR=()
 trap finish EXIT
 
 # Docker on Amazon Linux 2023; awscli covers the S3 pulls.
@@ -89,7 +90,8 @@ emit_event records-stored-locally
 # Capped to the secure-rads enclave allocation (1 vCPU / 2048 MiB) so both trees get the same compute.
 docker run --rm --cpus {{.CPUCount}} --memory {{.MemoryMiB}}m -v "$RUN_DIR:/data" -e RECORDS_PATH=/data/records.json -e RESULT_PATH=/data/result.json "$IMAGE" > "$OUTPUT_FILE"
 emit_event compute-completed
-# DSAR trail: log the data subjects only after the DC app produced a result. A failure replaces the result and fails the run.
-if [ -s "$RESULT_FILE" ]; then
-  printf '%s' "$SUBJECT_IDS" | "$TOOLS_BIN" subject-access "https://$LOG_HOST/subject-access" "$ALGORITHM_ID" "$RUN_ID" "https://$TELEMETRY_HOST/events" "$RESULT_FILE"
+if [ -s "$RESULT_FILE" ] && ! printf '%s' "$SUBJECT_IDS" | "$TOOLS_BIN" subject-access "https://$LOG_HOST/subject-access" "$ALGORITHM_ID" "$RUN_ID" "https://$TELEMETRY_HOST/events"; then
+  RESULT_ERROR=("subject access could not be recorded")
+  emit_event run-failed
+  exit 1
 fi

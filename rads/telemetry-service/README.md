@@ -2,7 +2,7 @@
 
 Serverless Framework v4, TypeScript. Diagnostic timeline for the rads baseline: build, provisioning, run-phase, and result-delivery events. Best-effort and unauthenticated by design.
 
-The data-subject access trail lives in [`../log-service`](../log-service).
+The data-subject access trail lives in [`../log-service`](../log-service). When queue acceptance fails, the executor emits `subject-access-failed` and `run-failed` before delivering the failure webhook.
 
 ## Endpoints
 

@@ -11,6 +11,7 @@ export const RUN_EVENTS = [
   "records-stored-locally",
   "compute-completed",
   "subject-access-failed",
+  "run-failed",
   "executor-finished",
   "result-persisted",
 ] as const;

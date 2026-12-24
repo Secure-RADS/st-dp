@@ -5,7 +5,6 @@ import (
 	"compress/gzip"
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -23,22 +22,17 @@ const (
 	subjectAccessMaxBody = 4_500_000
 )
 
-type subjectAccessRejectedError struct {
-	status string
-	body   []byte
+var subjectAccessClient = &http.Client{
+	CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 }
 
-func (e *subjectAccessRejectedError) Error() string {
-	return fmt.Sprintf("log-service rejected subject access with %s: %s", e.status, e.body)
-}
-
-// logSubjectAccess posts the DSAR trail after the DC app has completed successfully. On failure it replaces the
-// computed result with the error, so a run whose access was not logged never delivers its output.
+// logSubjectAccess posts the DSAR trail after the DC app has completed successfully. userdata withholds the computed
+// result when it fails.
 func logSubjectAccess(args []string) error {
-	if len(args) != 5 {
-		return fmt.Errorf("usage: subject-access <url> <algorithmId> <runId> <eventsUrl> <resultPath>")
+	if len(args) != 4 {
+		return fmt.Errorf("usage: subject-access <url> <algorithmId> <runId> <eventsUrl>")
 	}
-	endpoint, algorithmID, runID, eventsURL, resultPath := args[0], args[1], args[2], args[3], args[4]
+	endpoint, algorithmID, runID, eventsURL := args[0], args[1], args[2], args[3]
 
 	subjectIDs, err := readSubjectIDs(os.Stdin)
 	if err == nil {
@@ -53,7 +47,7 @@ func logSubjectAccess(args []string) error {
 	if eventErr := postCheckpoint(eventsURL, algorithmID, runID, "subject-access-failed", detail); eventErr != nil {
 		fmt.Fprintf(os.Stderr, "subject-access: %v\n", eventErr)
 	}
-	return errors.Join(err, writeFailure(resultPath, err))
+	return err
 }
 
 func readSubjectIDs(r io.Reader) ([]string, error) {
@@ -62,17 +56,6 @@ func readSubjectIDs(r io.Reader) ([]string, error) {
 		return nil, fmt.Errorf("parse subject ids: %w", err)
 	}
 	return ids, nil
-}
-
-func writeFailure(path string, cause error) error {
-	failure, err := json.Marshal(map[string]string{"error": cause.Error()})
-	if err != nil {
-		return fmt.Errorf("encode failure result: %w", err)
-	}
-	if err := os.WriteFile(path, append(failure, '\n'), 0o644); err != nil {
-		return fmt.Errorf("replace result: %w", err)
-	}
-	return nil
 }
 
 // sendSubjectAccess records every data subject of a run in one gzip request. Each attempt sends the same bytes, so
@@ -94,15 +77,17 @@ func sendSubjectAccess(endpoint, algorithmID, runID string, subjectIDs []string)
 	ctx, cancel := context.WithTimeout(context.Background(), subjectAccessDeadline)
 	defer cancel()
 	for attempt := 1; ; attempt++ {
-		err := postSubjectAccess(ctx, endpoint, body)
-		if err == nil {
-			return nil
-		}
-		var rejected *subjectAccessRejectedError
-		if attempt >= subjectAccessAttempts || ctx.Err() != nil || errors.As(err, &rejected) {
+		retry, err := postSubjectAccess(ctx, endpoint, body)
+		if attempt >= subjectAccessAttempts || ctx.Err() != nil || !retry {
 			return err
 		}
-		time.Sleep(time.Duration(attempt) * time.Second)
+		timer := time.NewTimer(time.Duration(attempt) * time.Second)
+		select {
+		case <-ctx.Done():
+			timer.Stop()
+			return err
+		case <-timer.C:
+		}
 	}
 }
 
@@ -124,27 +109,25 @@ func subjectAccessBody(algorithmID, runID string, subjectIDs []string) ([]byte, 
 	return body.Bytes(), nil
 }
 
-func postSubjectAccess(ctx context.Context, endpoint string, body []byte) error {
+func postSubjectAccess(ctx context.Context, endpoint string, body []byte) (bool, error) {
 	ctx, cancel := context.WithTimeout(ctx, subjectAccessTimeout)
 	defer cancel()
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, bytes.NewReader(body))
 	if err != nil {
-		return fmt.Errorf("build subject access request: %w", err)
+		return false, fmt.Errorf("build subject access request: %w", err)
 	}
 	// HTTP APIs pick base64 delivery from the content type; application/json would corrupt the gzip bytes.
 	req.Header.Set("Content-Type", "application/gzip")
 
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := subjectAccessClient.Do(req)
 	if err != nil {
-		return fmt.Errorf("post subject access: %w", err)
+		return true, fmt.Errorf("post subject access: %w", err)
 	}
 	defer resp.Body.Close()
-	if resp.StatusCode >= http.StatusOK && resp.StatusCode < http.StatusMultipleChoices {
-		return nil
+	if resp.StatusCode == http.StatusAccepted {
+		return false, nil
 	}
+	retry := resp.StatusCode == http.StatusTooManyRequests || resp.StatusCode >= http.StatusInternalServerError
 	respBody, _ := io.ReadAll(io.LimitReader(resp.Body, 1024))
-	if resp.StatusCode == http.StatusTooManyRequests || resp.StatusCode >= http.StatusInternalServerError {
-		return fmt.Errorf("log-service returned %s: %s", resp.Status, respBody)
-	}
-	return &subjectAccessRejectedError{status: resp.Status, body: respBody}
+	return retry, fmt.Errorf("log-service returned %s: %s", resp.Status, respBody)
 }
