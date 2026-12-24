@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import logging
 from typing import TYPE_CHECKING
 
 import matplotlib as mpl
@@ -48,7 +47,6 @@ COST_COLORS: list[str] = ["#1F4E79", "#4C9BE8", "#C0392B", "#6FBF73", "#F2C14E",
 SELECTED_SIZES: tuple[int, ...] = (10_000, 80_000, 150_000)
 SIZE_TICKS: tuple[int, ...] = (10_000, 30_000, 50_000, 70_000, 90_000, 110_000, 130_000, 150_000)
 DPI = 600
-FIG_FORMATS: tuple[str, ...] = ("png", "pdf", "svg")
 PAD_INCHES = 0.04
 BAR_EDGE_WIDTH = 0.5
 BAR_LABEL_OFFSET_RATIO = 0.015
@@ -92,14 +90,10 @@ PAPER_RC: dict[str, object] = {
     "ytick.color": "#222222",
     "figure.facecolor": "none",
     "axes.facecolor": "none",
-    "pdf.fonttype": 42,
-    "ps.fonttype": 42,
-    "svg.hashsalt": "st-dp",
 }
 
 
 def configure_style() -> None:
-    logging.getLogger("fontTools").setLevel(logging.WARNING)
     plt.rcParams.update(PAPER_RC)
 
 
@@ -118,22 +112,11 @@ def load() -> pd.DataFrame:
     return df
 
 
-def _save(fig: Figure, stem: str) -> None:
-    for ext in FIG_FORMATS:
-        out = FIG_DIR / f"{stem}.{ext}"
-        kwargs: dict[str, object] = {"bbox_inches": "tight", "pad_inches": PAD_INCHES, "transparent": True}
-        if ext == "png":
-            kwargs["dpi"] = DPI
-        elif ext == "pdf":
-            kwargs["metadata"] = {"CreationDate": None}
-        elif ext == "svg":
-            kwargs["metadata"] = {"Date": None}
-        fig.savefig(out, **kwargs)
-        if ext == "svg":
-            # Matplotlib emits trailing spaces on SVG path lines; strip them so pre-commit stays clean.
-            out.write_text("\n".join(line.rstrip() for line in out.read_text().splitlines()) + "\n")
-        logger.info("wrote {}", out.relative_to(ROOT))
+def _save(fig: Figure, name: str) -> None:
+    out = FIG_DIR / name
+    fig.savefig(out, bbox_inches="tight", pad_inches=PAD_INCHES, dpi=DPI, transparent=True)
     plt.close(fig)
+    logger.info("wrote {}", out.relative_to(ROOT))
 
 
 def _format_size_axis(ax: Axes) -> None:
@@ -193,7 +176,7 @@ def phases_figure(df: pd.DataFrame) -> None:
         fontsize=8.0,
         color="#555555",
     )
-    _save(fig, "sweep-phases")
+    _save(fig, "sweep-phases.png")
 
 
 def phases_figure_selected(df: pd.DataFrame) -> None:
@@ -239,7 +222,7 @@ def phases_figure_selected(df: pd.DataFrame) -> None:
         columnspacing=1.2,
         handlelength=1.4,
     )
-    _save(fig, "sweep-selected-phases")
+    _save(fig, "sweep-selected-phases.png")
 
 
 def scaling_figure(df: pd.DataFrame) -> None:
@@ -261,7 +244,7 @@ def scaling_figure(df: pd.DataFrame) -> None:
     ax.set_xlabel("Dataset size (records)")
     ax.set_ylabel("Total execution time (s)")
     _format_size_axis(ax)
-    _save(fig, "sweep-scaling")
+    _save(fig, "sweep-scaling.png")
 
 
 def cost_size_figure(df: pd.DataFrame) -> None:
@@ -284,7 +267,7 @@ def cost_size_figure(df: pd.DataFrame) -> None:
     ax.yaxis.set_major_formatter(FuncFormatter(_format_usd))
     ax.legend(title=None, frameon=False, loc="upper left")
     _format_size_axis(ax)
-    _save(fig, "sweep-cost")
+    _save(fig, "sweep-cost.png")
 
 
 def cost_services_figure(df: pd.DataFrame) -> None:
@@ -322,7 +305,7 @@ def cost_services_figure(df: pd.DataFrame) -> None:
         columnspacing=1.0,
         handlelength=1.2,
     )
-    _save(fig, "sweep-cost-services")
+    _save(fig, "sweep-cost-services.png")
 
 
 def main() -> int:
