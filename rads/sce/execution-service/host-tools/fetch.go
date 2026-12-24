@@ -10,6 +10,9 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	sharedlog "github.com/Secure-RADS/st-dp/packages/go-common/log"
+	"github.com/Secure-RADS/st-dp/packages/go-common/subjectaccess"
 )
 
 // One shared client keeps a single TLS session across PDM pages; fresh dials dominated large fetches.
@@ -28,7 +31,7 @@ type pdmPage struct {
 
 func fetchRecords(args []string) error {
 	if len(args) != 6 {
-		return fmt.Errorf("usage: fetch-records <pdmUrl> <algorithmId> <dest> <runId> <size> <logEventsUrl>")
+		return fmt.Errorf("usage: fetch-records <pdmUrl> <algorithmId> <dest> <runId> <size> <telemetryHost>")
 	}
 	base, algorithmID, dest, runID, sizeArg := args[0], args[1], args[2], args[3], args[4]
 
@@ -45,11 +48,10 @@ func fetchRecords(args []string) error {
 	if err != nil {
 		return err
 	}
-	if err := postCheckpoint(args[5], algorithmID, runID, "records-fetched", nil); err != nil {
-		fmt.Fprintf(os.Stderr, "pdm: %v\n", err)
-	}
+	timelineLog := sharedlog.Client{Host: args[5]}
+	timelineLog.EmitEvent(algorithmID, &runID, sharedlog.EventRecordsFetched, nil)
 
-	subjectIDs = uniqueDataSubjectIDs(subjectIDs)
+	subjectIDs = subjectaccess.UniqueIDs(subjectIDs)
 	if err := json.NewEncoder(os.Stdout).Encode(subjectIDs); err != nil {
 		return fmt.Errorf("write subject ids: %w", err)
 	}
@@ -67,22 +69,6 @@ func fetchRecords(args []string) error {
 	}
 	fmt.Fprintf(os.Stderr, "pdm: downloaded %d records in %d page(s) to %s\n", len(records), pages, dest)
 	return nil
-}
-
-func uniqueDataSubjectIDs(ids []string) []string {
-	seen := make(map[string]struct{}, len(ids))
-	out := make([]string, 0, len(ids))
-	for _, id := range ids {
-		if id == "" {
-			continue
-		}
-		if _, ok := seen[id]; ok {
-			continue
-		}
-		seen[id] = struct{}{}
-		out = append(out, id)
-	}
-	return out
 }
 
 func downloadRecords(base, algorithmID, runID string, maxRecords int) ([]pdmRecord, []string, int, error) {

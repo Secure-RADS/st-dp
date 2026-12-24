@@ -2,9 +2,9 @@ import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import { DynamoDBDocumentClient } from "@aws-sdk/lib-dynamodb";
 import { requiredEnv } from "@srads/common/env";
 import { jsonResponse } from "@srads/common/http";
+import { queryAccesses } from "@srads/subject-access";
 import type { APIGatewayProxyHandlerV2 } from "aws-lambda";
 import { z } from "zod";
-import { queryAccesses } from "../lib/subjectAccessRows.js";
 
 const ddb = DynamoDBDocumentClient.from(new DynamoDBClient({}));
 const table = requiredEnv("SUBJECT_ACCESS_TABLE");

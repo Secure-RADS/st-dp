@@ -1,7 +1,6 @@
 import type { DynamoDBDocumentClient } from "@aws-sdk/lib-dynamodb";
 import { paginateQuery, ScanCommand } from "@aws-sdk/lib-dynamodb";
-import { encodeCursor } from "@srads/common/cursor";
-import { type SubjectAccessRow, toRow } from "./subjectAccess.js";
+import { type SubjectAccessRow, toRow } from "./row.js";
 
 export async function queryAccesses(
   ddb: DynamoDBDocumentClient,
@@ -25,11 +24,11 @@ export async function queryAccesses(
 
 export interface AccessPage {
   rows: SubjectAccessRow[];
-  nextCursor: string | null;
+  lastKey?: Record<string, unknown>;
 }
 
 // The access table can hold tens of millions of rows, so a single Lambda cannot scan it. Return one page
-// and an opaque cursor for the next; the caller pages until nextCursor is null.
+// and the key to resume from; the caller pages until lastKey is unset.
 export async function scanAccesses(
   ddb: DynamoDBDocumentClient,
   table: string,
@@ -45,6 +44,6 @@ export async function scanAccesses(
   );
   return {
     rows: (result.Items ?? []).map(toRow),
-    nextCursor: result.LastEvaluatedKey ? encodeCursor(result.LastEvaluatedKey) : null,
+    lastKey: result.LastEvaluatedKey,
   };
 }

@@ -12,9 +12,9 @@ Run and debug events live in [`../telemetry-service`](../telemetry-service).
 
 ## Ingest and queue
 
-Same flow as [`../../secure/log-service`](../../secure/log-service), without the attested token.
+Same flow as [`../../secure/log-service`](../../secure/log-service), without the attested token. Both use [`../../packages/subject-access`](../../packages/subject-access).
 
-The body is gzip-compressed JSON, `{algorithmId, runId, dataSubjectIds, timestamp}`, sent as `Content-Type: application/gzip` with every data subject of the run in one request. Any other body returns `400`.
+The body is gzip-compressed JSON, `{algorithmId, runId, dataSubjectIds, timestamp}`, sent as `Content-Type: application/gzip` with every data subject of the run in one request. Uncompressed JSON is accepted up to 1,000 ids and never writes a run marker; that path exists for older Secure-RADS EIFs, and the executor does not use it.
 
 The ids are split into SQS messages of up to 1,000 and sent with `SendMessageBatch`. Entries SQS reports as `Failed` are re-sent. The handler returns `202` only once every message is queued, so rows appear shortly after the run rather than before it ends.
 
@@ -32,6 +32,7 @@ Once every message of a run is queued, the handler writes one marker to `rads-su
 | --- | --- |
 | Compressed body | 4.5 MB, about 210K UUIDs. Base64 brings it to Lambda's 6 MB request limit. The executor refuses a larger body and fails the run. |
 | Decompressed body | 16 MiB, `413` above it |
+| Uncompressed body | 1,000 ids, `413` above it |
 
 ## Key model
 

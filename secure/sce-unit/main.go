@@ -11,6 +11,7 @@ import (
 	"time"
 
 	sharedlog "github.com/Secure-RADS/st-dp/packages/go-common/log"
+	"github.com/Secure-RADS/st-dp/packages/go-common/subjectaccess"
 )
 
 const (
@@ -190,7 +191,7 @@ func prepareRecordsFile(cfg runConfig, timelineLog *sharedlog.Client, runID stri
 		}
 		plainRecords = append(plainRecords, pdmRecord{RecordId: rec.RecordId, Data: plain})
 	}
-	subjectIDs = uniqueIDs(subjectIDs)
+	subjectIDs = subjectaccess.UniqueIDs(subjectIDs)
 	log.Printf("sce-unit: decrypted %d records", len(plainRecords))
 	timelineLog.EmitEvent(cfg.AlgorithmId, &runID, sharedlog.EventRecordsDecrypted, map[string]any{"count": len(plainRecords)})
 

@@ -1,16 +1,11 @@
 package main
 
 import (
-	"bytes"
 	"encoding/json"
 	"fmt"
-	"io"
-	"net/http"
 	"os"
 	"time"
 )
-
-const checkpointTimeout = 5 * time.Second
 
 func checkpoint(args []string) error {
 	if len(args) != 3 {
@@ -26,28 +21,6 @@ func checkpointPayload(algorithmID, runID, event string) map[string]any {
 		"event":       event,
 		"timestamp":   time.Now().UTC().Format(time.RFC3339Nano),
 	}
-}
-
-func postCheckpoint(endpoint, algorithmID, runID, event string, detail map[string]any) error {
-	payload := checkpointPayload(algorithmID, runID, event)
-	if detail != nil {
-		payload["detail"] = detail
-	}
-	body, err := json.Marshal(payload)
-	if err != nil {
-		return fmt.Errorf("marshal checkpoint %s: %w", event, err)
-	}
-	client := &http.Client{Timeout: checkpointTimeout}
-	resp, err := client.Post(endpoint, "application/json", bytes.NewReader(body))
-	if err != nil {
-		return fmt.Errorf("post checkpoint %s: %w", event, err)
-	}
-	defer resp.Body.Close()
-	if resp.StatusCode < http.StatusOK || resp.StatusCode >= http.StatusMultipleChoices {
-		return fmt.Errorf("post checkpoint %s: HTTP %d", event, resp.StatusCode)
-	}
-	_, err = io.Copy(io.Discard, resp.Body)
-	return err
 }
 
 func executorFinished(args []string) error {

@@ -30,6 +30,9 @@ jobs:
             'packages/common':
               - 'packages/common/**'
               - '.github/workflows/ci.yml'
+            'packages/subject-access':
+              - 'packages/subject-access/**'
+              - '.github/workflows/ci.yml'
             'rads/cost-service':
               - 'rads/cost-service/**'
               - 'packages/common/**'
@@ -41,6 +44,7 @@ jobs:
             'rads/log-service':
               - 'rads/log-service/**'
               - 'packages/common/**'
+              - 'packages/subject-access/**'
               - '.github/workflows/ci.yml'
             'rads/telemetry-service':
               - 'rads/telemetry-service/**'
@@ -72,6 +76,7 @@ jobs:
             'secure/log-service':
               - 'secure/log-service/**'
               - 'packages/common/**'
+              - 'packages/subject-access/**'
               - '.github/workflows/ci.yml'
             'secure/telemetry-service':
               - 'secure/telemetry-service/**'
@@ -106,6 +111,9 @@ jobs:
             'packages/common':
               - 'packages/common/**'
               - '.github/workflows/ci.yml'
+            'packages/subject-access':
+              - 'packages/subject-access/**'
+              - '.github/workflows/ci.yml'
             'rads/cost-service':
               - 'rads/cost-service/**'
               - 'packages/common/**'
@@ -117,6 +125,7 @@ jobs:
             'rads/log-service':
               - 'rads/log-service/**'
               - 'packages/common/**'
+              - 'packages/subject-access/**'
               - '.github/workflows/ci.yml'
             'rads/telemetry-service':
               - 'rads/telemetry-service/**'
@@ -145,6 +154,7 @@ jobs:
             'secure/log-service':
               - 'secure/log-service/**'
               - 'packages/common/**'
+              - 'packages/subject-access/**'
               - '.github/workflows/ci.yml'
             'secure/telemetry-service':
               - 'secure/telemetry-service/**'
@@ -186,6 +196,7 @@ jobs:
               - '.github/workflows/ci.yml'
             'rads/sce/execution-service/host-tools':
               - 'rads/sce/execution-service/host-tools/**'
+              - 'packages/go-common/**'
               - '.github/workflows/ci.yml'
       - id: portal
         uses: dorny/paths-filter@v4

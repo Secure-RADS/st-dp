@@ -1,11 +1,11 @@
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import { DynamoDBDocumentClient } from "@aws-sdk/lib-dynamodb";
-import { decodeCursor } from "@srads/common/cursor";
+import { decodeCursor, encodeCursor } from "@srads/common/cursor";
 import { requiredEnv } from "@srads/common/env";
 import { jsonResponse } from "@srads/common/http";
+import { scanAccesses } from "@srads/subject-access";
 import type { APIGatewayProxyHandlerV2 } from "aws-lambda";
 import { z } from "zod";
-import { scanAccesses } from "../lib/subjectAccessRows.js";
 
 const ddb = DynamoDBDocumentClient.from(new DynamoDBClient({}));
 const table = requiredEnv("SUBJECT_ACCESS_TABLE");
@@ -32,5 +32,6 @@ export const handler: APIGatewayProxyHandlerV2 = async (event) => {
   if (!page) {
     return jsonResponse(400, { error: "invalid cursor" });
   }
-  return jsonResponse(200, { dataSubjectId: null, accesses: page.rows, nextCursor: page.nextCursor });
+  const nextCursor = page.lastKey ? encodeCursor(page.lastKey) : null;
+  return jsonResponse(200, { dataSubjectId: null, accesses: page.rows, nextCursor });
 };
