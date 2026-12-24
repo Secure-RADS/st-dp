@@ -14,6 +14,8 @@ The public domain carries the subject-access write and read paths:
 
 ## Ingest and queue
 
+Parsing, queueing, and table access live in [`../../packages/common/src/subject-access`](../../packages/common/src/subject-access), shared with the rads log-service.
+
 The body is gzip-compressed JSON, `{algorithmId, runId, dataSubjectIds, timestamp}`, sent as `Content-Type: application/gzip` with every data subject of the run in one request. HTTP APIs base64-encode a body by content type, and the handler decodes and decompresses it.
 
 The ids are split into SQS messages of up to 1,000 and sent with `SendMessageBatch`. Entries SQS reports as `Failed` are re-sent. The handler returns `202` only once every message is queued, so rows appear shortly after the run rather than before it ends. A 150K-subject run took about 20 to 30 s to drain.

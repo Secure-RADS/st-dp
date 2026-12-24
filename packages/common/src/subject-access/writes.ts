@@ -1,7 +1,7 @@
 import { BatchWriteCommand, type DynamoDBDocumentClient } from "@aws-sdk/lib-dynamodb";
 import { retryAsync } from "ts-retry";
-import { toItem } from "./subjectAccess.js";
-import type { SubjectAccessMessage } from "./subjectAccessPayload.js";
+import type { SubjectAccessMessage } from "./payload.js";
+import { toItem } from "./row.js";
 
 // DynamoDB BatchWriteItem accepts at most 25 items per request.
 const CHUNK = 25;

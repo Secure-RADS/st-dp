@@ -4,6 +4,7 @@ import { cn } from "cn";
 
 const LINKS = [
   { to: "/", label: "Home" },
+  { to: "/subject", label: "Data subject" },
   { to: "/authority", label: "Service authority" },
 ];
 

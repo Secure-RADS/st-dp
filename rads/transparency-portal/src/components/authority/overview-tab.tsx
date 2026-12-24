@@ -1,15 +1,16 @@
-import { ActivityIcon, DatabaseIcon, FileWarningIcon, LayersIcon } from "lucide-react";
+import { ActivityIcon, DatabaseIcon, FileWarningIcon, LayersIcon, UserRoundIcon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import type { RunEvent } from "@/lib/api";
+import type { RunEvent, SubjectAccess } from "@/lib/api";
 import { formatDateTime, isFailureEvent, shortId } from "@/lib/format";
 
 interface OverviewTabProps {
   events: RunEvent[];
+  access: SubjectAccess[];
 }
 
-export function OverviewTab({ events }: OverviewTabProps) {
+export function OverviewTab({ events, access }: OverviewTabProps) {
   const algorithms = new Set(events.map((event) => event.algorithmId));
   const runs = new Set(events.map((event) => event.runId));
   const failures = events
@@ -20,12 +21,13 @@ export function OverviewTab({ events }: OverviewTabProps) {
     { label: "Algorithms", value: algorithms.size, icon: LayersIcon },
     { label: "Runs", value: runs.size, icon: ActivityIcon },
     { label: "Events", value: events.length, icon: DatabaseIcon },
+    { label: "Subject accesses", value: access.length, icon: UserRoundIcon },
     { label: "Failed events", value: failures.length, icon: FileWarningIcon },
   ];
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
         {stats.map((stat) => (
           <Card key={stat.label} size="sm">
             <CardHeader>

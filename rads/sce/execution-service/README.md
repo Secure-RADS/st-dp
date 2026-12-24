@@ -32,11 +32,19 @@ the result lands, then the stored result. For any other webhook, `GET /run/{runI
 Lifecycle events are posted to telemetry-service `POST /events` (the ingest contract
 `{algorithmId, runId, event, timestamp, detail?}`): the control plane logs `run-requested` and
 `executor-launched` / `launch-failed`, and the executor posts `executor-ready`, `artifact-retrieved`,
-`records-fetched`, `records-stored-locally`, `compute-completed`, and `executor-finished` over HTTPS.
+`records-fetched`, `records-stored-locally`, `compute-completed`, and `executor-finished` over HTTPS,
+plus `subject-access-failed` and `run-failed` when the access trail cannot be queued.
 The fetch helper emits `records-fetched` before serializing/writing the records file; userdata emits
 `records-stored-locally` only after that write succeeds. `executor-finished` is timestamped after result publication.
 
-The rads baseline does not record subject access. Only secure-rads does.
+PDM returns a standalone `dataSubjectIds` list aligned with the records. The fetch helper prints those ids
+on stdout, userdata holds them in a shell variable, and `records.json` stays `{recordId, data}`. After a
+successful `docker run` with a nonempty result and subject list, the executor posts the whole list to
+log-service `POST /subject-access` as one unauthenticated gzip request. Release requires HTTP `202`
+queue acceptance. The compressed body is capped at 4,500,000 bytes. Transport errors, `429`, and
+`5xx` are retried for up to 3 total attempts within 60 seconds, with a 30-second limit per attempt.
+If logging fails, the webhook receives `exit:1`, empty `output`, and an error in `diag.error`.
+A missing or empty result file still falls back to stdout.
 
 ## Deployment
 
@@ -72,7 +80,7 @@ Lambda environment (via the Serverless params above). Values drawn from the laun
 time are noted as such.
 
 - `PDM_URL` - the PDM endpoint the executor downloads records from before the app runs (not passed to the container).
-- `TELEMETRY_HOST` - telemetry-service hostname for `POST /events` (default `telemetry.r.secure-rads.org`); rendered into userdata as `TelemetryHost`.
+- `LOG_HOST` - log-service hostname for `POST /subject-access` (default `log.r.secure-rads.org`); rendered into userdata as `LogHost`.
 - `REGION` - from the instance/AWS_REGION; not operator-set.
 - `AlgorithmId`, `RunId`, `S3Bucket`, `S3Key`, `WebhookUrl` - from the launch request and `rads-algorithms` record.
 

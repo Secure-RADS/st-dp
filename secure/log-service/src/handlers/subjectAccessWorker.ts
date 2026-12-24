@@ -1,9 +1,8 @@
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import { DynamoDBDocumentClient } from "@aws-sdk/lib-dynamodb";
 import { requiredEnv } from "@srads/common/env";
+import { parseSubjectAccessMessage, writeAccesses } from "@srads/common/subject-access";
 import type { SQSHandler } from "aws-lambda";
-import { parseSubjectAccessMessage } from "../lib/subjectAccessPayload.js";
-import { writeAccesses } from "../lib/subjectAccessWrites.js";
 
 const ddb = DynamoDBDocumentClient.from(new DynamoDBClient({}));
 const table = requiredEnv("SUBJECT_ACCESS_TABLE");

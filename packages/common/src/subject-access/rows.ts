@@ -1,7 +1,7 @@
 import type { DynamoDBDocumentClient } from "@aws-sdk/lib-dynamodb";
 import { paginateQuery, ScanCommand } from "@aws-sdk/lib-dynamodb";
-import { encodeCursor } from "@srads/common/cursor";
-import { type SubjectAccessRow, toRow } from "./subjectAccess.js";
+import { encodeCursor } from "../cursor.js";
+import { type SubjectAccessRow, toRow } from "./row.js";
 
 export async function queryAccesses(
   ddb: DynamoDBDocumentClient,

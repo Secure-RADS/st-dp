@@ -1,5 +1,5 @@
 import { type DynamoDBDocumentClient, GetCommand, PutCommand } from "@aws-sdk/lib-dynamodb";
-import type { SubjectAccess } from "./subjectAccessPayload.js";
+import type { SubjectAccess } from "./payload.js";
 
 export async function getQueuedFingerprint(
   ddb: DynamoDBDocumentClient,

@@ -38,6 +38,10 @@ jobs:
               - 'rads/csav/registry-service/**'
               - 'packages/common/**'
               - '.github/workflows/ci.yml'
+            'rads/log-service':
+              - 'rads/log-service/**'
+              - 'packages/common/**'
+              - '.github/workflows/ci.yml'
             'rads/telemetry-service':
               - 'rads/telemetry-service/**'
               - 'packages/common/**'
@@ -110,6 +114,10 @@ jobs:
               - 'rads/csav/registry-service/**'
               - 'packages/common/**'
               - '.github/workflows/ci.yml'
+            'rads/log-service':
+              - 'rads/log-service/**'
+              - 'packages/common/**'
+              - '.github/workflows/ci.yml'
             'rads/telemetry-service':
               - 'rads/telemetry-service/**'
               - 'packages/common/**'
@@ -178,6 +186,7 @@ jobs:
               - '.github/workflows/ci.yml'
             'rads/sce/execution-service/host-tools':
               - 'rads/sce/execution-service/host-tools/**'
+              - 'packages/go-common/**'
               - '.github/workflows/ci.yml'
       - id: portal
         uses: dorny/paths-filter@v4

@@ -9,6 +9,7 @@ export interface UserDataValues {
   algorithmId: string;
   costHost: string;
   launchEpoch: number;
+  logHost: string;
   telemetryHost: string;
   pdmUrl: string;
   region: string;
@@ -29,6 +30,7 @@ export function userData(values: UserDataValues): string {
     CostHost: values.costHost,
     CPUCount: "1",
     LaunchEpoch: values.launchEpoch.toString(),
+    LogHost: values.logHost,
     TelemetryHost: values.telemetryHost,
     MemoryMiB: "2048",
     PdmUrl: values.pdmUrl,

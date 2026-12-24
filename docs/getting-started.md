@@ -78,7 +78,7 @@ Values the deployment needs, all read from that file:
 | `RADS_EXECUTOR_AMI_ID`, `SCE_ENCLAVE_AMI_ID` | Arm64 Amazon Linux 2023 AMIs used by the two execution paths. |
 | `CERT_ARN_RADS`, `CERT_ARN_SECURE_RADS` | us-east-1 ACM certificates for the two transparency portals. |
 | `TRANSPARENCY_DOMAIN_RADS`, `TRANSPARENCY_DOMAIN_SECURE_RADS` | Portal hostnames on those certificates. |
-| `LOG_HOST_SECURE_RADS`, `TELEMETRY_HOST_RADS`, `TELEMETRY_HOST_SECURE_RADS`, `COST_HOST_RADS`, `COST_HOST_SECURE_RADS` | Service hostnames each stack reports to. The log host carries the secure-rads subject-access trail; telemetry hosts carry the diagnostic timeline. |
+| `LOG_HOST_RADS`, `LOG_HOST_SECURE_RADS`, `TELEMETRY_HOST_RADS`, `TELEMETRY_HOST_SECURE_RADS`, `COST_HOST_RADS`, `COST_HOST_SECURE_RADS` | Service hostnames each stack reports to. Log hosts carry the subject-access trail; telemetry hosts carry the diagnostic timeline. |
 | `PDM_HOST`, `KMS_HOST`, `VERIFIER_HOST`, `VERIFIER_ATTEST_HOST`, `VERIFIER_URL` | PDM, KMS proxy, and verifier endpoints, including the registry-service mTLS URL. |
 | `VERIFIER_PUBKEY_SHA256`, `VERIFIER_HOST_PUBKEY_SHA256`, `PDM_HOST_PUBKEY_SHA256`, `KMS_HOST_PUBKEY_SHA256`, `LOG_HOST_PUBKEY_SHA256`, `TELEMETRY_HOST_PUBKEY_SHA256` | TLS public-key pins for the enclave and internal log producers. |
 | `VERIFIER_JWKS_URL`, `VERIFIER_JWKS_PUBKEY_SHA256` | Verifier key location and pin used by the PDM, KMS, and log services. |
@@ -122,6 +122,7 @@ Before deployment, prepare the selected region with:
   - `log.sr.secure-rads.org`
   - `telemetry.sr.secure-rads.org`
   - `cost.sr.secure-rads.org`
+  - `log.r.secure-rads.org`
   - `telemetry.r.secure-rads.org`
   - `cost.r.secure-rads.org`
   - `pdm.r.secure-rads.org`
@@ -164,6 +165,7 @@ export KMS_CERT_ARN=<kms-acm-certificate-arn>
 export LOG_CERT_ARN=<log.sr-acm-certificate-arn>
 export TELEMETRY_CERT_ARN=<telemetry.sr-acm-certificate-arn>
 export SECURE_COST_CERT_ARN=<cost.sr-acm-certificate-arn>
+export RADS_LOG_CERT_ARN=<log.r-acm-certificate-arn>
 export RADS_TELEMETRY_CERT_ARN=<telemetry.r-acm-certificate-arn>
 export RADS_COST_CERT_ARN=<cost.r-acm-certificate-arn>
 ```
@@ -267,9 +269,12 @@ VERIFIER_JWKS_PUBKEY_SHA256="$VERIFIER_ATTEST_PIN" \
 
 Create a DNS-only CNAME for `pdm-mtls.sr.secure-rads.org` from the `PdmMtlsRegionalDomainName` output.
 
-For the baseline tree, deploy its telemetry and cost services with the `*.r.secure-rads.org` certificates:
+For the baseline tree, deploy its log, telemetry, and cost services with the `*.r.secure-rads.org` certificates:
 
 ```sh
+(cd rads/log-service && bun install && bunx serverless deploy \
+  --param="region=$REGION" \
+  --param="domainName=log.r.secure-rads.org" --param="certificateArn=$RADS_LOG_CERT_ARN")
 (cd rads/telemetry-service && bun install && bunx serverless deploy \
   --param="region=$REGION" \
   --param="domainName=telemetry.r.secure-rads.org" --param="certificateArn=$RADS_TELEMETRY_CERT_ARN")

@@ -60,10 +60,11 @@ Input:
 14 emit records-stored-locally
 15 DOCKER-RUN(image, bind ← /data/records.json)
 16 emit compute-completed
-17 POST result to w                    // unsigned; curl retries timeouts, 408, 429, 5xx
-18 emit executor-finished
-19 cost ec2:instance                    // captured before the cost POST and terminate request
-20 terminate instance
+17 if result.json is non-empty: POST gzip(all subject IDs) to log-service /subject-access   // DSAR trail, unauthenticated; 202 once queued, rows land shortly after; on failure emit subject-access-failed and run-failed, then send exit:1 with empty output and the error in diag
+18 POST result to w                    // unsigned; curl retries timeouts, 408, 429, 5xx
+19 emit executor-finished
+20 cost ec2:instance                    // captured before the cost POST and terminate request
+21 terminate instance
 
 
 RADS-RESULT-CONSUMER(result)
