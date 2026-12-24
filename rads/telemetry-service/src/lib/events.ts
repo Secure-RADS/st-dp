@@ -10,6 +10,7 @@ export const RUN_EVENTS = [
   "records-fetched",
   "records-stored-locally",
   "compute-completed",
+  "subject-access-failed",
   "executor-finished",
   "result-persisted",
 ] as const;

@@ -28,8 +28,12 @@ func checkpointPayload(algorithmID, runID, event string) map[string]any {
 	}
 }
 
-func postCheckpoint(endpoint, algorithmID, runID, event string) error {
-	body, err := json.Marshal(checkpointPayload(algorithmID, runID, event))
+func postCheckpoint(endpoint, algorithmID, runID, event string, detail map[string]any) error {
+	payload := checkpointPayload(algorithmID, runID, event)
+	if detail != nil {
+		payload["detail"] = detail
+	}
+	body, err := json.Marshal(payload)
 	if err != nil {
 		return fmt.Errorf("marshal checkpoint %s: %w", event, err)
 	}

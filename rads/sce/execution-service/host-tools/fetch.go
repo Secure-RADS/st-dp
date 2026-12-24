@@ -45,7 +45,7 @@ func fetchRecords(args []string) error {
 	if err != nil {
 		return err
 	}
-	if err := postCheckpoint(args[5], algorithmID, runID, "records-fetched"); err != nil {
+	if err := postCheckpoint(args[5], algorithmID, runID, "records-fetched", nil); err != nil {
 		fmt.Fprintf(os.Stderr, "pdm: %v\n", err)
 	}
 
