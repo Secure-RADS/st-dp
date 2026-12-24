@@ -50,7 +50,7 @@ export:
 	uv run python -m export
 
 plots:
-	uv run python -m plot $(PLOT_FLAGS)
+	uv run python -m plot
 
 report: export site-deploy
 

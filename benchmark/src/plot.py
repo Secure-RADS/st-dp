@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import argparse
-import math
 from typing import TYPE_CHECKING
 
 import matplotlib as mpl
@@ -11,10 +9,8 @@ import matplotlib as mpl
 mpl.use("Agg")
 
 import matplotlib.pyplot as plt
-import numpy as np
 import pandas as pd
 import seaborn as sns
-from matplotlib.lines import Line2D
 from matplotlib.ticker import FuncFormatter
 
 from lib.log import logger
@@ -50,9 +46,7 @@ COST_SERVICES: dict[str, str] = {
 COST_COLORS: list[str] = ["#1F4E79", "#4C9BE8", "#C0392B", "#6FBF73", "#F2C14E", "#8E44AD"]
 SELECTED_SIZES: tuple[int, ...] = (10_000, 80_000, 150_000)
 SIZE_TICKS: tuple[int, ...] = (10_000, 30_000, 50_000, 70_000, 90_000, 110_000, 130_000, 150_000)
-LOWESS_FRAC = 0.35
-MIN_LOWESS_NEIGHBORS = 3
-DPI = 300
+DPI = 600
 PAD_INCHES = 0.04
 BAR_EDGE_WIDTH = 0.5
 BAR_LABEL_OFFSET_RATIO = 0.015
@@ -64,8 +58,6 @@ PHASES_MIN_HEIGHT = 4.0
 SELECTED_FIG_SIZE = (6.6, 3.5)
 LINE_FIG_SIZE = (6.4, 3.5)
 COST_SERVICES_FIG_SIZE = (6.4, 2.2)
-RAW_LINE_ALPHA = 0.35
-SMOOTH_LINE_WIDTH = 2.0
 BAR_WIDTH = 0.78
 COST_BAR_WIDTH = 0.56
 NOTE = (
@@ -96,8 +88,8 @@ PAPER_RC: dict[str, object] = {
     "axes.labelcolor": "#111111",
     "xtick.color": "#222222",
     "ytick.color": "#222222",
-    "figure.facecolor": "white",
-    "axes.facecolor": "white",
+    "figure.facecolor": "none",
+    "axes.facecolor": "none",
 }
 
 
@@ -122,7 +114,7 @@ def load() -> pd.DataFrame:
 
 def _save(fig: Figure, name: str) -> None:
     out = FIG_DIR / name
-    fig.savefig(out, bbox_inches="tight", pad_inches=PAD_INCHES, dpi=DPI)
+    fig.savefig(out, bbox_inches="tight", pad_inches=PAD_INCHES, dpi=DPI, transparent=True)
     plt.close(fig)
     logger.info("wrote {}", out.relative_to(ROOT))
 
@@ -233,23 +225,7 @@ def phases_figure_selected(df: pd.DataFrame) -> None:
     _save(fig, "sweep-selected-phases.png")
 
 
-def lowess(x: np.ndarray, y: np.ndarray, frac: float = LOWESS_FRAC) -> np.ndarray:
-    """Tricube-weighted local linear fit, evaluated at each x (Cleveland LOWESS)."""
-    k = max(MIN_LOWESS_NEIGHBORS, math.ceil(frac * len(x)))
-    out = np.empty_like(y, dtype=float)
-    for i, x0 in enumerate(x):
-        dist = np.abs(x - x0)
-        idx = np.argsort(dist)[:k]
-        h = dist[idx].max() or 1.0
-        weights = (1 - np.clip(dist[idx] / h, 0, 1) ** 3) ** 3
-        design = np.column_stack([np.ones(k), x[idx] - x0])
-        root_w = np.sqrt(weights)
-        beta, *_ = np.linalg.lstsq(design * root_w[:, None], y[idx] * root_w, rcond=None)
-        out[i] = beta[0]
-    return out
-
-
-def scaling_figure(df: pd.DataFrame, *, smooth: bool = True) -> None:
+def scaling_figure(df: pd.DataFrame) -> None:
     fig, ax = plt.subplots(figsize=LINE_FIG_SIZE)
     sns.lineplot(
         data=df,
@@ -260,23 +236,11 @@ def scaling_figure(df: pd.DataFrame, *, smooth: bool = True) -> None:
         palette={LABELS[t]: c for t, c in PALETTE.items()},
         marker="o",
         markersize=4.5,
-        alpha=RAW_LINE_ALPHA if smooth else 1.0,
+        linewidth=1.8,
         errorbar=("ci", 95),
-        legend=not smooth,
         ax=ax,
     )
-    if smooth:
-        means = df.groupby(["dataset_size", "tree"], as_index=False)["total_s"].mean()
-        handles: list[Line2D] = []
-        for tree in Tree:
-            points = means[means["tree"] == tree].sort_values("dataset_size")
-            x = points["dataset_size"].to_numpy(dtype=float)
-            y = points["total_s"].to_numpy(dtype=float)
-            ax.plot(x, lowess(x, y), color=PALETTE[tree], linewidth=SMOOTH_LINE_WIDTH)
-            handles.append(Line2D([], [], color=PALETTE[tree], linewidth=SMOOTH_LINE_WIDTH, label=LABELS[tree]))
-        ax.legend(handles=handles, title=None, frameon=False, loc="upper left")
-    else:
-        ax.legend(title=None, frameon=False, loc="upper left")
+    ax.legend(title=None, frameon=False, loc="upper left")
     ax.set_xlabel("Dataset size (records)")
     ax.set_ylabel("Total execution time (s)")
     _format_size_axis(ax)
@@ -344,21 +308,14 @@ def cost_services_figure(df: pd.DataFrame) -> None:
     _save(fig, "sweep-cost-services.png")
 
 
-def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--no-smooth", action="store_true", help="plot raw runs without the LOWESS overlay")
-    return parser.parse_args()
-
-
 def main() -> int:
-    args = parse_args()
     configure_style()
     FIG_DIR.mkdir(parents=True, exist_ok=True)
     df = load()
     logger.info("loaded {} runs across {} sizes", len(df), df["dataset_size"].nunique())
     phases_figure(df)
     phases_figure_selected(df)
-    scaling_figure(df, smooth=not args.no_smooth)
+    scaling_figure(df)
     if "total_cost_usd" in df.columns:
         cost_size_figure(df)
         cost_services_figure(df)

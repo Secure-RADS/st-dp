@@ -113,17 +113,16 @@ To export one sweep only, move other `results/raw/sweep-*.json` files aside firs
 
 ### Static paper figures (matplotlib)
 
-`make plots` reads `results/phase-timings.csv` and writes 300 DPI PNG figures to `results/figures/` without touching Grafana or the Cloudflare site:
+`make plots` reads `results/phase-timings.csv` and writes transparent 600 DPI PNG figures to `results/figures/` without touching Grafana or the Cloudflare site:
 
 - `sweep-phases.png`: stacked phase breakdown across all dataset sizes
 - `sweep-selected-phases.png`: stacked phase comparison at 10K, 80K, and 150K records
-- `sweep-scaling.png`: total execution time vs dataset size (with LOWESS trend overlay; pass `PLOT_FLAGS=--no-smooth` or `uv run python -m plot --no-smooth` for raw lines only)
+- `sweep-scaling.png`: total execution time vs dataset size
 - `sweep-cost.png`: total estimated execution cost vs dataset size
 - `sweep-cost-services.png`: mean execution cost broken down by AWS service
 
 ```sh
 make plots
-make plots PLOT_FLAGS=--no-smooth
 ```
 
 ### Dashboard (Grafana)
