@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, NamedTuple
 
 import matplotlib as mpl
 
@@ -11,9 +11,12 @@ mpl.use("Agg")
 import matplotlib.pyplot as plt
 import pandas as pd
 import seaborn as sns
-from matplotlib.ticker import FuncFormatter
+from matplotlib.patches import Patch
+from matplotlib.ticker import FuncFormatter, PercentFormatter
 
 from lib.log import logger
+from lib.phases import PHASES as PHASE_WINDOWS
+from lib.phases import SUB_PHASES
 from lib.tree import Tree
 from paths import FIG_DIR, PHASE_TIMINGS_CSV, ROOT
 
@@ -60,6 +63,36 @@ LINE_FIG_SIZE = (6.4, 3.5)
 COST_SERVICES_FIG_SIZE = (6.4, 2.2)
 BAR_WIDTH = 0.78
 COST_BAR_WIDTH = 0.56
+OVERHEAD_FIG_SIZE = (7.2, 4.3)
+OVERHEAD_BAR_WIDTH = 0.68
+OVERHEAD_X_MARGIN = 0.3
+OVERHEAD_SUM_TOLERANCE_S = 0.01
+OVERHEAD_WINDOWS = {tree: PHASE_WINDOWS[tree] | SUB_PHASES[tree] for tree in Tree}
+OVERHEAD_PHASES: dict[str, str] = {
+    "run_launch": "Run launch",
+    "host_provisioning": "Host provisioning",
+    "algorithm_retrieval": "Algorithm retrieval",
+    "enclave_boot": "Enclave boot",
+    "sce_unit": "SCE unit",
+    "attestation": "Attestation",
+    "data_fetch": "Data fetch",
+    "data_decryption": "Data decryption",
+    "local_write": "Local write",
+    "algorithm_processing": "Algorithm processing",
+    "result_delivery": "Result delivery",
+}
+
+
+class OverheadKind(NamedTuple):
+    marker: str
+    label: str
+    color: str
+
+
+SCE_ONLY = OverheadKind("*", "SCE-only overhead", "#B83227")
+SHARED_OVERHEAD = OverheadKind("\u2020", "Shared overhead (SCE > CE)", "#E8A838")
+SHARED_SAVINGS = OverheadKind("\u2021", "Shared savings (SCE < CE)", "#2E6F95")
+
 NOTE = (
     "Host provisioning = per-run instance boot + tooling install (size-independent).\n"
     "Data retrieval = fetch through records.json write (SCE includes decrypt); CE has no enclave."
@@ -126,6 +159,76 @@ def _format_size_axis(ax: Axes) -> None:
 
 def _format_usd(value: float, _pos: float) -> str:
     return f"${value:.3f}"
+
+
+def _format_signed(value: float, decimals: int) -> str:
+    sign = "+" if round(value, decimals) else "z"
+    return f"{value:{sign}.{decimals}f}".replace("-", "\u2212")
+
+
+def _phase_durations(df: pd.DataFrame, tree: Tree) -> pd.DataFrame:
+    runs = df[df["tree"] == tree].set_index("dataset_size")
+    timestamps = runs.filter(like="_ts").apply(pd.to_datetime, format="ISO8601", utc=True)
+    durations = pd.DataFrame(0.0, index=runs.index, columns=[*OVERHEAD_PHASES, "total"])
+    for phase in durations:
+        start, end = OVERHEAD_WINDOWS[tree][phase]
+        if start and end:
+            durations[phase] = (timestamps[f"{end}_ts"] - timestamps[f"{start}_ts"]).dt.total_seconds()
+
+    complete = durations.dropna()
+    if len(complete) < len(durations):
+        dropped = len(durations) - len(complete)
+        logger.warning("dropping {} {} runs with missing timestamps from overhead breakdown", dropped, tree)
+    return complete
+
+
+def _mean_overhead(df: pd.DataFrame) -> pd.Series:
+    ce, sce = (_phase_durations(df, tree).groupby("dataset_size").mean() for tree in (Tree.RADS, Tree.SECURE_RADS))
+    return (sce - ce).mean()
+
+
+def _overhead_kind(phase: str, diff_s: float) -> OverheadKind:
+    if OVERHEAD_WINDOWS[Tree.RADS][phase] == (None, None):
+        return SCE_ONLY
+    return SHARED_OVERHEAD if diff_s > 0 else SHARED_SAVINGS
+
+
+def overhead_breakdown_figure(df: pd.DataFrame) -> None:
+    diffs = _mean_overhead(df).sort_values()
+    net = diffs.pop("total")
+    if not abs(diffs.sum() - net) <= OVERHEAD_SUM_TOLERANCE_S:
+        msg = f"overhead phases sum to {diffs.sum():.3f}s, not the net {net:.3f}s; check timestamps and lib/phases.py"
+        raise ValueError(msg)
+
+    names, shares, colors, values = [], [], [], []
+    for phase, diff in diffs.items():
+        kind = _overhead_kind(phase, diff)
+        share = round(diff / net * 100, 1)
+        names.append(OVERHEAD_PHASES[phase] + (kind.marker if share else ""))
+        shares.append(share)
+        colors.append(kind.color)
+        values.append(f"{_format_signed(share, 1)}% ({_format_signed(diff, 2)}s)")
+
+    fig, ax = plt.subplots(figsize=OVERHEAD_FIG_SIZE)
+    bars = ax.barh(names, shares, height=OVERHEAD_BAR_WIDTH, color=colors)
+    ax.bar_label(bars, labels=values, padding=5, fontsize=8.5)
+    ax.axvline(0.0, color="#444444", linewidth=0.9)
+    ax.margins(x=OVERHEAD_X_MARGIN)
+    ax.tick_params(axis="y", length=0, pad=5)
+    ax.grid(axis="y", visible=False)
+    ax.xaxis.set_major_formatter(PercentFormatter(decimals=0))
+    ax.set_xlabel("Share of mean net SCE overhead (%)")
+    kinds = (SCE_ONLY, SHARED_OVERHEAD, SHARED_SAVINGS)
+    ax.legend(
+        handles=[Patch(color=kind.color, label=f"{kind.marker} {kind.label}") for kind in kinds],
+        loc="lower center",
+        bbox_to_anchor=(0.5, 1.02),
+        ncol=len(kinds),
+        frameon=False,
+        columnspacing=1.1,
+        handlelength=1.2,
+    )
+    _save(fig, "sweep-overhead-breakdown.png")
 
 
 def phases_figure(df: pd.DataFrame) -> None:
@@ -316,6 +419,10 @@ def main() -> int:
     logger.info("loaded {} runs across {} sizes", len(df), df["dataset_size"].nunique())
     phases_figure(df)
     phases_figure_selected(df)
+    if set(df["tree"]) == set(Tree):
+        overhead_breakdown_figure(df)
+    else:
+        logger.warning("overhead breakdown needs both rads and secure-rads runs; skipping")
     scaling_figure(df)
     if "total_cost_usd" in df.columns:
         cost_size_figure(df)
