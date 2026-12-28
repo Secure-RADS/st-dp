@@ -119,6 +119,7 @@ To export one sweep only, move other `results/raw/sweep-*.json` files aside firs
 
 - `sweep-phases.png`: stacked phase breakdown across all dataset sizes
 - `sweep-selected-phases.png`: stacked phase comparison at 10K, 80K, and 150K records
+- `sweep-overhead-breakdown.png`: diverging per-phase share of mean net SCE overhead across all dataset sizes (with Data retrieval split into fetch, decryption, and local write)
 - `sweep-scaling.png`: total execution time vs dataset size
 - `sweep-cost.png`: total estimated execution cost vs dataset size
 - `sweep-cost-services.png`: mean execution cost broken down by AWS service
