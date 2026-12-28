@@ -13,7 +13,7 @@ from tqdm import tqdm
 from lib import config, http
 from lib.log import logger
 from lib.trees import Tree
-from paths import PHASE_TIMINGS_CSV, RAW_DIR
+from paths import PHASE_TIMINGS_CSV, RAW_DIR, TELEMETRY_EVENTS_CSV
 
 # null endpoints = phase does not apply (rads has no enclave).
 Window = tuple[str | None, str | None]
@@ -47,6 +47,19 @@ COLUMNS = list(PHASES["secure-rads"])
 
 COST_SERVICES = ["ec2", "dynamodb", "s3", "sqs", "lambda", "apigateway"]
 
+TELEMETRY_COLUMNS = [
+    "dataset_size",
+    "tree",
+    "run",
+    "algorithm_id",
+    "run_id",
+    "event",
+    "timestamp",
+    "received_at",
+    "origin",
+    "detail",
+]
+
 TIMESTAMP_EVENTS = [
     "run-requested",
     "executor-launched",
@@ -77,16 +90,41 @@ def load_runs() -> list[dict[str, Any]]:
     return rows
 
 
-def fetch_events(url: str, algorithm_id: str, run_id: str) -> dict[str, str]:
+def fetch_events(url: str, algorithm_id: str, run_id: str) -> list[dict[str, Any]]:
     endpoint = f"{url}/logs/{algorithm_id}?runId={run_id}"
     status, body = http.request("GET", endpoint, timeout=60)
     http.require(status, http.HTTP_OK, f"GET {endpoint}", body)
-    events = json.loads(body)
+    events: list[dict[str, Any]] = json.loads(body)
     events.sort(key=lambda event: _parse_ts(event["timestamp"]))
+    return events
+
+
+def index_events(events: list[dict[str, Any]]) -> dict[str, str]:
     by_event: dict[str, str] = {}
     for event in events:
         by_event.setdefault(event["event"], event["timestamp"])
     return by_event
+
+
+def format_detail(detail: Any) -> str:
+    if detail is None:
+        return ""
+    return json.dumps(detail, separators=(",", ":"), sort_keys=True)
+
+
+def telemetry_row(run: dict[str, Any], event: dict[str, Any]) -> list[object]:
+    return [
+        run["size"],
+        run["tree"],
+        run["rep"],
+        event.get("algorithmId") or run["algorithm_id"],
+        event.get("runId") or run["run_id"],
+        event.get("event") or "",
+        event.get("timestamp") or "",
+        event.get("receivedAt") or "",
+        event.get("origin") or "",
+        format_detail(event.get("detail")),
+    ]
 
 
 def fetch_costs(url: str, algorithm_id: str, run_id: str) -> dict[str, float]:
@@ -149,16 +187,23 @@ def main() -> int:
     ]
 
     PHASE_TIMINGS_CSV.parent.mkdir(parents=True, exist_ok=True)
-    with PHASE_TIMINGS_CSV.open("w", newline="") as handle:
-        writer = csv.writer(handle)
-        writer.writerow(header)
+    telemetry_count = 0
+    with (
+        PHASE_TIMINGS_CSV.open("w", newline="") as timings_handle,
+        TELEMETRY_EVENTS_CSV.open("w", newline="") as telemetry_handle,
+    ):
+        timings_writer = csv.writer(timings_handle, lineterminator="\n")
+        telemetry_writer = csv.writer(telemetry_handle, lineterminator="\n")
+        timings_writer.writerow(header)
+        telemetry_writer.writerow(TELEMETRY_COLUMNS)
         for row in tqdm(runs, desc="export", unit="run"):
             tree = Tree(row["tree"])
-            by_event = fetch_events(urls[tree]["telemetry"], row["algorithm_id"], row["run_id"])
+            events = fetch_events(urls[tree]["telemetry"], row["algorithm_id"], row["run_id"])
+            by_event = index_events(events)
             costs = fetch_costs(urls[tree]["cost"], row["algorithm_id"], row["run_id"])
             phases = [window_seconds(by_event, PHASES[row["tree"]][column]) for column in COLUMNS]
             stamps = [by_event.get(event, "") for event in TIMESTAMP_EVENTS]
-            writer.writerow(
+            timings_writer.writerow(
                 [
                     row["size"],
                     row["tree"],
@@ -170,8 +215,12 @@ def main() -> int:
                     *stamps,
                 ]
             )
+            for event in events:
+                telemetry_writer.writerow(telemetry_row(row, event))
+                telemetry_count += 1
 
     logger.info("wrote {} ({} runs)", PHASE_TIMINGS_CSV, len(runs))
+    logger.info("wrote {} ({} events)", TELEMETRY_EVENTS_CSV, telemetry_count)
     return 0
 
 

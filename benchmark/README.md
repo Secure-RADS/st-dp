@@ -13,7 +13,7 @@ From `benchmark/`:
 ```sh
 make seed      # generate + upload + BatchWrite PDM
 make run       # rebuild + register the algorithm, then size sweep (needs a prior seed, or existing PDM rows)
-make export    # results/raw/ -> phase-timings.csv
+make export    # results/raw/ -> phase-timings.csv + telemetry-events.csv
 make plots     # phase-timings.csv -> results/figures/*.png
 make report    # export + render + deploy the dashboard site
 make all       # seed + run + report
@@ -103,9 +103,11 @@ Each sweep writes `results/raw/sweep-<unix>.json`. Stop with Ctrl-C and terminat
 ## Export and report
 
 ```sh
-make export    # every results/raw/sweep-*.json + telemetry-service + cost-service -> phase-timings.csv
+make export    # every results/raw/sweep-*.json + telemetry-service + cost-service -> phase-timings.csv + telemetry-events.csv
 make report    # export, then render and deploy the static dashboard site
 ```
+
+`export` writes two CSVs: `results/phase-timings.csv` (one row per run with per-service and total cost estimates plus phase durations and key timestamps) and `results/telemetry-events.csv` (one row per raw `telemetry-service` event for every run: `dataset_size`, `tree`, `run`, `algorithm_id`, `run_id`, `event`, `timestamp`, `received_at`, `origin`, `detail`).
 
 `export` also reads `GET /cost/{algorithmId}?runId=` and adds per-service (`ec2_cost_usd`, `dynamodb_cost_usd`, `s3_cost_usd`, `sqs_cost_usd`, `lambda_cost_usd`, `apigateway_cost_usd`) and `total_cost_usd` columns. These are list-price estimates, not the bill - see [`../docs/cost-service.md`](../docs/cost-service.md). Cost rows land asynchronously via SQS, so run `export` after the sweep has settled.
 
@@ -180,7 +182,7 @@ Result delivery starts when the DC app finishes in both trees, so secure-rads in
 | --- | --- |
 | `Makefile` | `seed` / `run` / `export` / `plots` / `report` / `site` / `site-deploy` / `all` |
 | `src/execute.py` | Setup and size sweep (`--setup-only`, `--skip-*`) |
-| `src/export.py` | Raw JSON + telemetry-service → `phase-timings.csv` |
+| `src/export.py` | Raw JSON + telemetry-service → `phase-timings.csv` and `telemetry-events.csv` |
 | `src/plot.py` | `phase-timings.csv` → static paper PNG figures |
 | `src/lib/catalog.py` | `ApiGatewayService` / `Ec2HttpService` catalog |
 | `src/lib/config.py` | Trial constants + `resolve()` |
@@ -189,5 +191,5 @@ Result delivery starts when the DC app finishes in both trees, so secure-rads in
 | `src/lib/http.py` | httpx helpers (sync + async) |
 | `src/lib/log.py` | loguru + richuru |
 | `src/paths.py` | Package / results / repo roots |
-| `results/` | Raw JSON, `phase-timings.csv`, `figures/` (tracked) |
+| `results/` | Raw JSON, `phase-timings.csv`, `telemetry-events.csv`, `figures/` (tracked) |
 | `../seeding/` | Shared generate + BatchWrite seeders |
