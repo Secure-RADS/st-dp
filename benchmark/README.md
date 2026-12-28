@@ -188,6 +188,7 @@ Result delivery starts when the DC app finishes in both trees, so secure-rads in
 | `src/lib/catalog.py` | `ApiGatewayService` / `Ec2HttpService` catalog |
 | `src/lib/config.py` | Trial constants + `resolve()` |
 | `src/lib/tree.py` | `Tree` StrEnum |
+| `src/lib/phases.py` | Phase boundaries shared by `export.py` and `plot.py` |
 | `src/lib/trees/` | `TreeHarness` ABC + rads / secure-rads |
 | `src/lib/http.py` | httpx helpers (sync + async) |
 | `src/lib/log.py` | loguru + richuru |
