@@ -76,7 +76,6 @@ OVERHEAD_LEGEND_LABELS: tuple[tuple[str, str], ...] = (
     ("Shared overhead (SCE > CE)", OVERHEAD_SHARED_ADD_COLOR),
     ("Shared savings (SCE < CE)", OVERHEAD_SHARED_SAVE_COLOR),
 )
-OVERHEAD_NOTE_X = 0.44
 MINUS_SIGN = "\u2212"
 
 Window = tuple[str, str]
@@ -127,18 +126,6 @@ OVERHEAD_COMPONENTS: tuple[OverheadComponent, ...] = (
     ),
 )
 TOTAL_WINDOW: Window = ("run-requested_ts", "result-persisted_ts")
-
-
-class OverheadSummary(NamedTuple):
-    rows: pd.DataFrame
-    net_diff_s: float
-    added_s: float
-    saved_s: float
-    mean_overhead_pct: float
-    min_overhead_pct: float
-    max_overhead_pct: float
-    min_size_k: int
-    max_size_k: int
 
 
 NOTE = (
@@ -246,7 +233,7 @@ def _window_seconds(timestamps: dict[str, pd.Series], window: Window | None, ind
     return (timestamps[end_col] - timestamps[start_col]).dt.total_seconds()
 
 
-def _overhead_breakdown_summary(df: pd.DataFrame) -> OverheadSummary | None:
+def _overhead_breakdown_rows(df: pd.DataFrame) -> pd.DataFrame | None:
     missing = sorted(_required_overhead_columns() - set(df.columns))
     if missing:
         logger.warning("missing timestamp columns {} in {}; skipping overhead breakdown", missing, PHASE_TIMINGS_CSV)
@@ -288,8 +275,7 @@ def _overhead_breakdown_summary(df: pd.DataFrame) -> OverheadSummary | None:
         logger.warning("zero mean net diff between SCE and CE; skipping overhead breakdown")
         return None
 
-    pct_overheads = diffs["total"] / per_size[("total", Tree.RADS.value)] * 100.0
-    rows = pd.DataFrame(
+    return pd.DataFrame(
         [
             {
                 "label": comp.label,
@@ -301,18 +287,6 @@ def _overhead_breakdown_summary(df: pd.DataFrame) -> OverheadSummary | None:
         ]
     ).sort_values("pct_of_net", ascending=False, ignore_index=True)
 
-    return OverheadSummary(
-        rows=rows,
-        net_diff_s=net_diff_s,
-        added_s=float(rows.loc[rows["diff_s"] > 0, "diff_s"].sum()),
-        saved_s=float(-rows.loc[rows["diff_s"] < 0, "diff_s"].sum()),
-        mean_overhead_pct=float(pct_overheads.mean()),
-        min_overhead_pct=float(pct_overheads.min()),
-        max_overhead_pct=float(pct_overheads.max()),
-        min_size_k=int(per_size.index.min()) // 1000,
-        max_size_k=int(per_size.index.max()) // 1000,
-    )
-
 
 def _overhead_bar_color(diff_s: float, *, sce_only: bool) -> str:
     if sce_only:
@@ -323,11 +297,10 @@ def _overhead_bar_color(diff_s: float, *, sce_only: bool) -> str:
 
 
 def overhead_breakdown_figure(df: pd.DataFrame) -> None:
-    summary = _overhead_breakdown_summary(df)
-    if summary is None:
+    rows = _overhead_breakdown_rows(df)
+    if rows is None:
         return
 
-    rows = summary.rows
     colors = [_overhead_bar_color(r.diff_s, sce_only=r.sce_only) for r in rows.itertuples(index=False)]
 
     fig, ax = plt.subplots(figsize=OVERHEAD_FIG_SIZE)
@@ -369,23 +342,6 @@ def overhead_breakdown_figure(df: pd.DataFrame) -> None:
         frameon=False,
         columnspacing=1.1,
         handlelength=1.2,
-    )
-    note = (
-        f"Mean across {summary.min_size_k}K\u2013{summary.max_size_k}K records: "
-        f"net +{summary.net_diff_s:.2f}s (+{summary.mean_overhead_pct:.1f}%, "
-        f"range {summary.min_overhead_pct:.1f}%\u2013{summary.max_overhead_pct:.1f}%). "
-        f"Bars sum to +100% (+{summary.added_s:.2f}s added, {MINUS_SIGN}{summary.saved_s:.2f}s saved)."
-    )
-    ax.annotate(
-        note,
-        xy=(OVERHEAD_NOTE_X, 0.0),
-        xycoords="axes fraction",
-        xytext=(0, -34),
-        textcoords="offset points",
-        ha="center",
-        va="top",
-        fontsize=8.0,
-        color="#555555",
     )
     _save(fig, "sweep-overhead-breakdown.png")
 
