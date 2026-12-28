@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, NamedTuple
 
 import matplotlib as mpl
 
@@ -12,7 +12,7 @@ import matplotlib.pyplot as plt
 import pandas as pd
 import seaborn as sns
 from matplotlib.patches import Patch
-from matplotlib.ticker import FuncFormatter
+from matplotlib.ticker import FuncFormatter, PercentFormatter
 
 from lib.log import logger
 from lib.phases import PHASES as PHASE_WINDOWS
@@ -23,8 +23,6 @@ from paths import FIG_DIR, PHASE_TIMINGS_CSV, ROOT
 if TYPE_CHECKING:
     from matplotlib.axes import Axes
     from matplotlib.figure import Figure
-
-    from lib.phases import Window
 
 PALETTE: dict[Tree, str] = {Tree.RADS: "#2E6F95", Tree.SECURE_RADS: "#C8542A"}
 LABELS: dict[Tree, str] = {Tree.RADS: "CE (baseline)", Tree.SECURE_RADS: "SCE (enclave)"}
@@ -67,26 +65,10 @@ BAR_WIDTH = 0.78
 COST_BAR_WIDTH = 0.56
 OVERHEAD_FIG_SIZE = (7.2, 4.3)
 OVERHEAD_BAR_WIDTH = 0.68
-OVERHEAD_LABEL_GAP_PCT = 1.6
-OVERHEAD_LEFT_PAD_PCT = 30.0
-OVERHEAD_RIGHT_PAD_PCT = 28.0
-OVERHEAD_PCT_ZERO_EPS = 0.05
-OVERHEAD_SEC_ZERO_EPS = 0.005
+OVERHEAD_X_MARGIN = 0.3
 OVERHEAD_SUM_TOLERANCE_S = 0.01
-OVERHEAD_SCE_ONLY_COLOR = "#B83227"
-OVERHEAD_SHARED_ADD_COLOR = "#E8A838"
-OVERHEAD_SHARED_SAVE_COLOR = "#2E6F95"
-OVERHEAD_SCE_ONLY_MARKER = "*"
-OVERHEAD_SHARED_ADD_MARKER = "\u2020"
-OVERHEAD_SHARED_SAVE_MARKER = "\u2021"
-OVERHEAD_LEGEND_LABELS: tuple[tuple[str, str], ...] = (
-    (f"{OVERHEAD_SCE_ONLY_MARKER} SCE-only overhead", OVERHEAD_SCE_ONLY_COLOR),
-    (f"{OVERHEAD_SHARED_ADD_MARKER} Shared overhead (SCE > CE)", OVERHEAD_SHARED_ADD_COLOR),
-    (f"{OVERHEAD_SHARED_SAVE_MARKER} Shared savings (SCE < CE)", OVERHEAD_SHARED_SAVE_COLOR),
-)
-MINUS_SIGN = "\u2212"
-
-OVERHEAD_COMPONENTS: dict[str, str] = {
+OVERHEAD_WINDOWS = {tree: PHASE_WINDOWS[tree] | SUB_PHASES[tree] for tree in Tree}
+OVERHEAD_PHASES: dict[str, str] = {
     "run_launch": "Run launch",
     "host_provisioning": "Host provisioning",
     "algorithm_retrieval": "Algorithm retrieval",
@@ -99,10 +81,17 @@ OVERHEAD_COMPONENTS: dict[str, str] = {
     "algorithm_processing": "Algorithm processing",
     "result_delivery": "Result delivery",
 }
-OVERHEAD_WINDOWS: dict[Tree, dict[str, Window]] = {
-    tree: {key: {**PHASE_WINDOWS[tree], **SUB_PHASES[tree]}[key] for key in [*OVERHEAD_COMPONENTS, "total"]}
-    for tree in Tree
-}
+
+
+class OverheadKind(NamedTuple):
+    marker: str
+    label: str
+    color: str
+
+
+SCE_ONLY = OverheadKind("*", "SCE-only overhead", "#B83227")
+SHARED_OVERHEAD = OverheadKind("\u2020", "Shared overhead (SCE > CE)", "#E8A838")
+SHARED_SAVINGS = OverheadKind("\u2021", "Shared savings (SCE < CE)", "#2E6F95")
 
 NOTE = (
     "Host provisioning = per-run instance boot + tooling install (size-independent).\n"
@@ -172,161 +161,69 @@ def _format_usd(value: float, _pos: float) -> str:
     return f"${value:.3f}"
 
 
-def _format_pct_tick(value: float, _pos: float) -> str:
-    if value == 0:
-        return "0%"
-    sign = MINUS_SIGN if value < 0 else ""
-    return f"{sign}{abs(value):.0f}%"
+def _format_signed(value: float, decimals: int) -> str:
+    sign = "+" if round(value, decimals) else "z"
+    return f"{value:{sign}.{decimals}f}".replace("-", "\u2212")
 
 
-def _format_signed_pct(value: float) -> str:
-    if abs(value) < OVERHEAD_PCT_ZERO_EPS:
-        return "0.0%"
-    sign = "+" if value > 0 else MINUS_SIGN
-    return f"{sign}{abs(value):.1f}%"
+def _phase_durations(df: pd.DataFrame, tree: Tree) -> pd.DataFrame:
+    runs = df[df["tree"] == tree].set_index("dataset_size")
+    timestamps = runs.filter(like="_ts").apply(pd.to_datetime, format="ISO8601", utc=True)
+    durations = pd.DataFrame(0.0, index=runs.index, columns=[*OVERHEAD_PHASES, "total"])
+    for phase in durations:
+        start, end = OVERHEAD_WINDOWS[tree][phase]
+        if start and end:
+            durations[phase] = (timestamps[f"{end}_ts"] - timestamps[f"{start}_ts"]).dt.total_seconds()
+
+    complete = durations.dropna()
+    if len(complete) < len(durations):
+        dropped = len(durations) - len(complete)
+        logger.warning("dropping {} {} runs with missing timestamps from overhead breakdown", dropped, tree)
+    return complete
 
 
-def _format_signed_seconds(value: float) -> str:
-    if abs(value) < OVERHEAD_SEC_ZERO_EPS:
-        return "0.00s"
-    sign = "+" if value > 0 else MINUS_SIGN
-    return f"{sign}{abs(value):.2f}s"
+def _mean_overhead(df: pd.DataFrame) -> pd.Series:
+    ce, sce = (_phase_durations(df, tree).groupby("dataset_size").mean() for tree in (Tree.RADS, Tree.SECURE_RADS))
+    return (sce - ce).mean()
 
 
-def _required_overhead_columns() -> set[str]:
-    return {
-        f"{event}_ts"
-        for windows in OVERHEAD_WINDOWS.values()
-        for window in windows.values()
-        for event in window
-        if event
-    }
-
-
-def _window_seconds(timestamps: dict[str, pd.Series], window: Window, index: pd.Index) -> pd.Series:
-    start, end = window
-    if not start or not end:
-        return pd.Series(0.0, index=index)
-    return (timestamps[f"{end}_ts"] - timestamps[f"{start}_ts"]).dt.total_seconds()
-
-
-def _overhead_breakdown_rows(df: pd.DataFrame) -> pd.DataFrame | None:
-    missing = sorted(_required_overhead_columns() - set(df.columns))
-    if missing:
-        logger.warning("missing timestamp columns {} in {}; skipping overhead breakdown", missing, PHASE_TIMINGS_CSV)
-        return None
-
-    timestamps = {col: pd.to_datetime(df[col], format="ISO8601") for col in _required_overhead_columns()}
-    durations = pd.DataFrame({"dataset_size": df["dataset_size"], "tree": df["tree"]}, index=df.index)
-    is_rads = df["tree"] == Tree.RADS.value
-
-    for key, rads_window in OVERHEAD_WINDOWS[Tree.RADS].items():
-        rads_s = _window_seconds(timestamps, rads_window, df.index)
-        sce_s = _window_seconds(timestamps, OVERHEAD_WINDOWS[Tree.SECURE_RADS][key], df.index)
-        durations[key] = rads_s.where(is_rads, sce_s)
-
-    keys = [*OVERHEAD_COMPONENTS, "total"]
-    incomplete = durations[keys].isna().any(axis=1)
-    if incomplete.any():
-        counts = durations[incomplete].groupby(["tree", "dataset_size"]).size().to_dict()
-        logger.warning("dropping runs with missing timestamps from overhead breakdown: {}", counts)
-        durations = durations[~incomplete]
-    if set(Tree) - set(durations["tree"]):
-        logger.warning("overhead breakdown requires complete rads and secure-rads runs; skipping")
-        return None
-
-    per_size = durations.pivot_table(index="dataset_size", columns="tree", values=keys, aggfunc="mean")
-    diffs = pd.DataFrame(
-        {key: per_size[(key, Tree.SECURE_RADS.value)] - per_size[(key, Tree.RADS.value)] for key in keys},
-        index=per_size.index,
-    )
-    mean_diffs = diffs.mean()
-    net_diff_s = float(mean_diffs["total"])
-    component_sum_s = float(mean_diffs[list(OVERHEAD_COMPONENTS)].sum())
-    if not abs(component_sum_s - net_diff_s) <= OVERHEAD_SUM_TOLERANCE_S:
-        msg = (
-            f"overhead components sum to {component_sum_s:.3f}s but the net diff is {net_diff_s:.3f}s; "
-            "check for gaps or overlaps in lib/phases.py"
-        )
-        raise ValueError(msg)
-    if net_diff_s == 0.0:
-        logger.warning("zero mean net diff between SCE and CE; skipping overhead breakdown")
-        return None
-
-    return pd.DataFrame(
-        [
-            {
-                "label": label,
-                "diff_s": float(mean_diffs[key]),
-                "pct_of_net": float(mean_diffs[key]) / net_diff_s * 100.0,
-                "sce_only": OVERHEAD_WINDOWS[Tree.RADS][key] == (None, None),
-            }
-            for key, label in OVERHEAD_COMPONENTS.items()
-        ]
-    ).sort_values("pct_of_net", ascending=False, ignore_index=True)
-
-
-def _overhead_bar_color(diff_s: float, *, sce_only: bool) -> str:
-    if sce_only:
-        return OVERHEAD_SCE_ONLY_COLOR
-    if diff_s >= 0:
-        return OVERHEAD_SHARED_ADD_COLOR
-    return OVERHEAD_SHARED_SAVE_COLOR
-
-
-def _overhead_row_label(label: str, pct_of_net: float, *, sce_only: bool) -> str:
-    if sce_only:
-        return f"{label}{OVERHEAD_SCE_ONLY_MARKER}"
-    if abs(pct_of_net) < OVERHEAD_PCT_ZERO_EPS:
-        return label
-    marker = OVERHEAD_SHARED_ADD_MARKER if pct_of_net > 0 else OVERHEAD_SHARED_SAVE_MARKER
-    return f"{label}{marker}"
+def _overhead_kind(phase: str, diff_s: float) -> OverheadKind:
+    if OVERHEAD_WINDOWS[Tree.RADS][phase] == (None, None):
+        return SCE_ONLY
+    return SHARED_OVERHEAD if diff_s > 0 else SHARED_SAVINGS
 
 
 def overhead_breakdown_figure(df: pd.DataFrame) -> None:
-    rows = _overhead_breakdown_rows(df)
-    if rows is None:
-        return
+    diffs = _mean_overhead(df).sort_values()
+    net = diffs.pop("total")
+    if not abs(diffs.sum() - net) <= OVERHEAD_SUM_TOLERANCE_S:
+        msg = f"overhead phases sum to {diffs.sum():.3f}s, not the net {net:.3f}s; check timestamps and lib/phases.py"
+        raise ValueError(msg)
 
-    colors = [_overhead_bar_color(r.diff_s, sce_only=r.sce_only) for r in rows.itertuples(index=False)]
-    y_labels = [_overhead_row_label(r.label, r.pct_of_net, sce_only=r.sce_only) for r in rows.itertuples(index=False)]
+    names, shares, colors, values = [], [], [], []
+    for phase, diff in diffs.items():
+        kind = _overhead_kind(phase, diff)
+        share = round(diff / net * 100, 1)
+        names.append(OVERHEAD_PHASES[phase] + (kind.marker if share else ""))
+        shares.append(share)
+        colors.append(kind.color)
+        values.append(f"{_format_signed(share, 1)}% ({_format_signed(diff, 2)}s)")
 
     fig, ax = plt.subplots(figsize=OVERHEAD_FIG_SIZE)
-    y_positions = list(range(len(rows)))
-    ax.barh(
-        y_positions,
-        rows["pct_of_net"],
-        height=OVERHEAD_BAR_WIDTH,
-        color=colors,
-        edgecolor="none",
-        zorder=2,
-    )
-    ax.axvline(0.0, color="#444444", linewidth=0.9, zorder=3)
-    ax.invert_yaxis()
-    ax.set_yticks(y_positions)
-    ax.set_yticklabels(y_labels)
+    bars = ax.barh(names, shares, height=OVERHEAD_BAR_WIDTH, color=colors)
+    ax.bar_label(bars, labels=values, padding=5, fontsize=8.5)
+    ax.axvline(0.0, color="#444444", linewidth=0.9)
+    ax.margins(x=OVERHEAD_X_MARGIN)
     ax.tick_params(axis="y", length=0, pad=5)
     ax.grid(axis="y", visible=False)
-    ax.xaxis.set_major_formatter(FuncFormatter(_format_pct_tick))
+    ax.xaxis.set_major_formatter(PercentFormatter(decimals=0))
     ax.set_xlabel("Share of mean net SCE overhead (%)")
-
-    min_pct = min(0.0, float(rows["pct_of_net"].min()))
-    max_pct = max(0.0, float(rows["pct_of_net"].max()))
-    ax.set_xlim(min_pct - OVERHEAD_LEFT_PAD_PCT, max_pct + OVERHEAD_RIGHT_PAD_PCT)
-
-    for idx, row in enumerate(rows.itertuples(index=False)):
-        text = f"{_format_signed_pct(row.pct_of_net)} ({_format_signed_seconds(row.diff_s)})"
-        if row.pct_of_net > -OVERHEAD_PCT_ZERO_EPS:
-            ax.text(max(0.0, row.pct_of_net) + OVERHEAD_LABEL_GAP_PCT, idx, text, ha="left", va="center", fontsize=8.5)
-        else:
-            ax.text(row.pct_of_net - OVERHEAD_LABEL_GAP_PCT, idx, text, ha="right", va="center", fontsize=8.5)
-
-    handles = [Patch(facecolor=color, edgecolor="none", label=label) for label, color in OVERHEAD_LEGEND_LABELS]
+    kinds = (SCE_ONLY, SHARED_OVERHEAD, SHARED_SAVINGS)
     ax.legend(
-        handles=handles,
+        handles=[Patch(color=kind.color, label=f"{kind.marker} {kind.label}") for kind in kinds],
         loc="lower center",
         bbox_to_anchor=(0.5, 1.02),
-        ncol=len(OVERHEAD_LEGEND_LABELS),
+        ncol=len(kinds),
         frameon=False,
         columnspacing=1.1,
         handlelength=1.2,
@@ -522,7 +419,10 @@ def main() -> int:
     logger.info("loaded {} runs across {} sizes", len(df), df["dataset_size"].nunique())
     phases_figure(df)
     phases_figure_selected(df)
-    overhead_breakdown_figure(df)
+    if set(df["tree"]) == set(Tree):
+        overhead_breakdown_figure(df)
+    else:
+        logger.warning("overhead breakdown needs both rads and secure-rads runs; skipping")
     scaling_figure(df)
     if "total_cost_usd" in df.columns:
         cost_size_figure(df)
