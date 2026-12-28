@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, NamedTuple
+from typing import TYPE_CHECKING
 
 import matplotlib as mpl
 
@@ -15,12 +15,16 @@ from matplotlib.patches import Patch
 from matplotlib.ticker import FuncFormatter
 
 from lib.log import logger
+from lib.phases import PHASES as PHASE_WINDOWS
+from lib.phases import SUB_PHASES
 from lib.tree import Tree
 from paths import FIG_DIR, PHASE_TIMINGS_CSV, ROOT
 
 if TYPE_CHECKING:
     from matplotlib.axes import Axes
     from matplotlib.figure import Figure
+
+    from lib.phases import Window
 
 PALETTE: dict[Tree, str] = {Tree.RADS: "#2E6F95", Tree.SECURE_RADS: "#C8542A"}
 LABELS: dict[Tree, str] = {Tree.RADS: "CE (baseline)", Tree.SECURE_RADS: "SCE (enclave)"}
@@ -81,55 +85,23 @@ OVERHEAD_LEGEND_LABELS: tuple[tuple[str, str], ...] = (
 )
 MINUS_SIGN = "\u2212"
 
-Window = tuple[str, str]
-
-
-class OverheadComponent(NamedTuple):
-    label: str
-    rads_window: Window | None
-    sce_window: Window
-    sce_only: bool = False
-
-
-OVERHEAD_COMPONENTS: tuple[OverheadComponent, ...] = (
-    OverheadComponent(
-        "Run launch", ("run-requested_ts", "executor-launched_ts"), ("run-requested_ts", "executor-launched_ts")
-    ),
-    OverheadComponent(
-        "Host provisioning",
-        ("executor-launched_ts", "executor-ready_ts"),
-        ("executor-launched_ts", "executor-ready_ts"),
-    ),
-    OverheadComponent(
-        "Algorithm retrieval",
-        ("executor-ready_ts", "artifact-retrieved_ts"),
-        ("executor-ready_ts", "artifact-retrieved_ts"),
-    ),
-    OverheadComponent("Enclave boot", None, ("artifact-retrieved_ts", "enclave-started_ts"), sce_only=True),
-    OverheadComponent("SCE unit", None, ("enclave-started_ts", "unit-ready_ts"), sce_only=True),
-    OverheadComponent("Attestation", None, ("unit-ready_ts", "attested_ts"), sce_only=True),
-    OverheadComponent(
-        "Data fetch", ("artifact-retrieved_ts", "records-fetched_ts"), ("attested_ts", "records-fetched_ts")
-    ),
-    OverheadComponent("Data decryption", None, ("records-fetched_ts", "records-decrypted_ts"), sce_only=True),
-    OverheadComponent(
-        "Local write",
-        ("records-fetched_ts", "records-stored-locally_ts"),
-        ("records-decrypted_ts", "records-stored-locally_ts"),
-    ),
-    OverheadComponent(
-        "Algorithm processing",
-        ("records-stored-locally_ts", "compute-completed_ts"),
-        ("records-stored-locally_ts", "dc-app-completed_ts"),
-    ),
-    OverheadComponent(
-        "Result delivery",
-        ("compute-completed_ts", "result-persisted_ts"),
-        ("dc-app-completed_ts", "result-persisted_ts"),
-    ),
-)
-TOTAL_WINDOW: Window = ("run-requested_ts", "result-persisted_ts")
-
+OVERHEAD_COMPONENTS: dict[str, str] = {
+    "run_launch": "Run launch",
+    "host_provisioning": "Host provisioning",
+    "algorithm_retrieval": "Algorithm retrieval",
+    "enclave_boot": "Enclave boot",
+    "sce_unit": "SCE unit",
+    "attestation": "Attestation",
+    "data_fetch": "Data fetch",
+    "data_decryption": "Data decryption",
+    "local_write": "Local write",
+    "algorithm_processing": "Algorithm processing",
+    "result_delivery": "Result delivery",
+}
+OVERHEAD_WINDOWS: dict[Tree, dict[str, Window]] = {
+    tree: {key: {**PHASE_WINDOWS[tree], **SUB_PHASES[tree]}[key] for key in [*OVERHEAD_COMPONENTS, "total"]}
+    for tree in Tree
+}
 
 NOTE = (
     "Host provisioning = per-run instance boot + tooling install (size-independent).\n"
@@ -221,19 +193,20 @@ def _format_signed_seconds(value: float) -> str:
 
 
 def _required_overhead_columns() -> set[str]:
-    cols: set[str] = set(TOTAL_WINDOW)
-    for comp in OVERHEAD_COMPONENTS:
-        cols.update(comp.sce_window)
-        if comp.rads_window is not None:
-            cols.update(comp.rads_window)
-    return cols
+    return {
+        f"{event}_ts"
+        for windows in OVERHEAD_WINDOWS.values()
+        for window in windows.values()
+        for event in window
+        if event
+    }
 
 
-def _window_seconds(timestamps: dict[str, pd.Series], window: Window | None, index: pd.Index) -> pd.Series:
-    if window is None:
+def _window_seconds(timestamps: dict[str, pd.Series], window: Window, index: pd.Index) -> pd.Series:
+    start, end = window
+    if not start or not end:
         return pd.Series(0.0, index=index)
-    start_col, end_col = window
-    return (timestamps[end_col] - timestamps[start_col]).dt.total_seconds()
+    return (timestamps[f"{end}_ts"] - timestamps[f"{start}_ts"]).dt.total_seconds()
 
 
 def _overhead_breakdown_rows(df: pd.DataFrame) -> pd.DataFrame | None:
@@ -252,24 +225,15 @@ def _overhead_breakdown_rows(df: pd.DataFrame) -> pd.DataFrame | None:
     durations = pd.DataFrame({"dataset_size": df["dataset_size"], "tree": df["tree"]}, index=df.index)
     is_rads = df["tree"] == Tree.RADS.value
 
-    for comp in OVERHEAD_COMPONENTS:
-        rads_s = _window_seconds(timestamps, comp.rads_window, df.index)
-        sce_s = _window_seconds(timestamps, comp.sce_window, df.index)
-        durations[comp.label] = rads_s.where(is_rads, sce_s)
-    durations["total"] = _window_seconds(timestamps, TOTAL_WINDOW, df.index)
+    for key, rads_window in OVERHEAD_WINDOWS[Tree.RADS].items():
+        rads_s = _window_seconds(timestamps, rads_window, df.index)
+        sce_s = _window_seconds(timestamps, OVERHEAD_WINDOWS[Tree.SECURE_RADS][key], df.index)
+        durations[key] = rads_s.where(is_rads, sce_s)
 
-    component_labels = [comp.label for comp in OVERHEAD_COMPONENTS]
-    per_size = durations.pivot_table(
-        index="dataset_size",
-        columns="tree",
-        values=[*component_labels, "total"],
-        aggfunc="mean",
-    )
+    keys = [*OVERHEAD_COMPONENTS, "total"]
+    per_size = durations.pivot_table(index="dataset_size", columns="tree", values=keys, aggfunc="mean")
     diffs = pd.DataFrame(
-        {
-            col: per_size[(col, Tree.SECURE_RADS.value)] - per_size[(col, Tree.RADS.value)]
-            for col in [*component_labels, "total"]
-        },
+        {key: per_size[(key, Tree.SECURE_RADS.value)] - per_size[(key, Tree.RADS.value)] for key in keys},
         index=per_size.index,
     )
     mean_diffs = diffs.mean()
@@ -281,12 +245,12 @@ def _overhead_breakdown_rows(df: pd.DataFrame) -> pd.DataFrame | None:
     return pd.DataFrame(
         [
             {
-                "label": comp.label,
-                "diff_s": float(mean_diffs[comp.label]),
-                "pct_of_net": float(mean_diffs[comp.label]) / net_diff_s * 100.0,
-                "sce_only": comp.sce_only,
+                "label": label,
+                "diff_s": float(mean_diffs[key]),
+                "pct_of_net": float(mean_diffs[key]) / net_diff_s * 100.0,
+                "sce_only": OVERHEAD_WINDOWS[Tree.RADS][key] == (None, None),
             }
-            for comp in OVERHEAD_COMPONENTS
+            for key, label in OVERHEAD_COMPONENTS.items()
         ]
     ).sort_values("pct_of_net", ascending=False, ignore_index=True)
 

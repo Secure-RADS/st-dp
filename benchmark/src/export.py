@@ -12,38 +12,11 @@ from tqdm import tqdm
 
 from lib import config, http
 from lib.log import logger
+from lib.phases import PHASES, Window
 from lib.trees import Tree
 from paths import PHASE_TIMINGS_CSV, RAW_DIR, TELEMETRY_EVENTS_CSV
 
-# null endpoints = phase does not apply (rads has no enclave).
-Window = tuple[str | None, str | None]
-
-PHASES: dict[str, dict[str, Window]] = {
-    "secure-rads": {
-        "host_provisioning": ("executor-launched", "executor-ready"),
-        "algorithm_retrieval": ("executor-ready", "artifact-retrieved"),
-        "enclave_boot": ("artifact-retrieved", "enclave-started"),
-        "sce_unit": ("enclave-started", "unit-ready"),
-        "attestation": ("unit-ready", "attested"),
-        "data_retrieval": ("attested", "records-stored-locally"),
-        "algorithm_processing": ("records-stored-locally", "dc-app-completed"),
-        "result_delivery": ("dc-app-completed", "result-persisted"),
-        "total": ("run-requested", "result-persisted"),
-    },
-    "rads": {
-        "host_provisioning": ("executor-launched", "executor-ready"),
-        "algorithm_retrieval": ("executor-ready", "artifact-retrieved"),
-        "enclave_boot": (None, None),
-        "sce_unit": (None, None),
-        "attestation": (None, None),
-        "data_retrieval": ("artifact-retrieved", "records-stored-locally"),
-        "algorithm_processing": ("records-stored-locally", "compute-completed"),
-        "result_delivery": ("compute-completed", "result-persisted"),
-        "total": ("run-requested", "result-persisted"),
-    },
-}
-
-COLUMNS = list(PHASES["secure-rads"])
+COLUMNS = list(PHASES[Tree.SECURE_RADS])
 
 COST_SERVICES = ["ec2", "dynamodb", "s3", "sqs", "lambda", "apigateway"]
 
@@ -201,7 +174,7 @@ def main() -> int:
             events = fetch_events(urls[tree]["telemetry"], row["algorithm_id"], row["run_id"])
             by_event = index_events(events)
             costs = fetch_costs(urls[tree]["cost"], row["algorithm_id"], row["run_id"])
-            phases = [window_seconds(by_event, PHASES[row["tree"]][column]) for column in COLUMNS]
+            phases = [window_seconds(by_event, PHASES[tree][column]) for column in COLUMNS]
             stamps = [by_event.get(event, "") for event in TIMESTAMP_EVENTS]
             timings_writer.writerow(
                 [
