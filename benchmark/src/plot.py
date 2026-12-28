@@ -72,6 +72,7 @@ OVERHEAD_LEFT_PAD_PCT = 30.0
 OVERHEAD_RIGHT_PAD_PCT = 28.0
 OVERHEAD_PCT_ZERO_EPS = 0.05
 OVERHEAD_SEC_ZERO_EPS = 0.005
+OVERHEAD_SUM_TOLERANCE_S = 0.01
 OVERHEAD_SCE_ONLY_COLOR = "#B83227"
 OVERHEAD_SHARED_ADD_COLOR = "#E8A838"
 OVERHEAD_SHARED_SAVE_COLOR = "#2E6F95"
@@ -214,14 +215,8 @@ def _overhead_breakdown_rows(df: pd.DataFrame) -> pd.DataFrame | None:
     if missing:
         logger.warning("missing timestamp columns {} in {}; skipping overhead breakdown", missing, PHASE_TIMINGS_CSV)
         return None
-    trees = set(df["tree"].unique())
-    if {Tree.RADS.value, Tree.SECURE_RADS.value} - trees:
-        logger.warning("overhead breakdown requires both rads and secure-rads runs; skipping")
-        return None
 
-    timestamps = {
-        col: pd.to_datetime(df[col], format="ISO8601", errors="coerce") for col in _required_overhead_columns()
-    }
+    timestamps = {col: pd.to_datetime(df[col], format="ISO8601") for col in _required_overhead_columns()}
     durations = pd.DataFrame({"dataset_size": df["dataset_size"], "tree": df["tree"]}, index=df.index)
     is_rads = df["tree"] == Tree.RADS.value
 
@@ -231,6 +226,15 @@ def _overhead_breakdown_rows(df: pd.DataFrame) -> pd.DataFrame | None:
         durations[key] = rads_s.where(is_rads, sce_s)
 
     keys = [*OVERHEAD_COMPONENTS, "total"]
+    incomplete = durations[keys].isna().any(axis=1)
+    if incomplete.any():
+        counts = durations[incomplete].groupby(["tree", "dataset_size"]).size().to_dict()
+        logger.warning("dropping runs with missing timestamps from overhead breakdown: {}", counts)
+        durations = durations[~incomplete]
+    if set(Tree) - set(durations["tree"]):
+        logger.warning("overhead breakdown requires complete rads and secure-rads runs; skipping")
+        return None
+
     per_size = durations.pivot_table(index="dataset_size", columns="tree", values=keys, aggfunc="mean")
     diffs = pd.DataFrame(
         {key: per_size[(key, Tree.SECURE_RADS.value)] - per_size[(key, Tree.RADS.value)] for key in keys},
@@ -238,6 +242,13 @@ def _overhead_breakdown_rows(df: pd.DataFrame) -> pd.DataFrame | None:
     )
     mean_diffs = diffs.mean()
     net_diff_s = float(mean_diffs["total"])
+    component_sum_s = float(mean_diffs[list(OVERHEAD_COMPONENTS)].sum())
+    if not abs(component_sum_s - net_diff_s) <= OVERHEAD_SUM_TOLERANCE_S:
+        msg = (
+            f"overhead components sum to {component_sum_s:.3f}s but the net diff is {net_diff_s:.3f}s; "
+            "check for gaps or overlaps in lib/phases.py"
+        )
+        raise ValueError(msg)
     if net_diff_s == 0.0:
         logger.warning("zero mean net diff between SCE and CE; skipping overhead breakdown")
         return None
