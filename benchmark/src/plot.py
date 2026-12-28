@@ -240,6 +240,7 @@ def scaling_figure(df: pd.DataFrame) -> None:
         errorbar=("ci", 95),
         ax=ax,
     )
+    ax.set_ylim(bottom=0)
     ax.legend(title=None, frameon=False, loc="upper left")
     ax.set_xlabel("Dataset size (records)")
     ax.set_ylabel("Total execution time (s)")
