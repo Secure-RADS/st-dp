@@ -68,13 +68,16 @@ OVERHEAD_LEFT_PAD_PCT = 30.0
 OVERHEAD_RIGHT_PAD_PCT = 28.0
 OVERHEAD_PCT_ZERO_EPS = 0.05
 OVERHEAD_SEC_ZERO_EPS = 0.005
-OVERHEAD_SCE_ONLY_COLOR = "#C8542A"
-OVERHEAD_SHARED_ADD_COLOR = "#E8873C"
+OVERHEAD_SCE_ONLY_COLOR = "#B83227"
+OVERHEAD_SHARED_ADD_COLOR = "#E8A838"
 OVERHEAD_SHARED_SAVE_COLOR = "#2E6F95"
+OVERHEAD_SCE_ONLY_MARKER = "*"
+OVERHEAD_SHARED_ADD_MARKER = "\u2020"
+OVERHEAD_SHARED_SAVE_MARKER = "\u2021"
 OVERHEAD_LEGEND_LABELS: tuple[tuple[str, str], ...] = (
-    ("SCE-only overhead", OVERHEAD_SCE_ONLY_COLOR),
-    ("Shared overhead (SCE > CE)", OVERHEAD_SHARED_ADD_COLOR),
-    ("Shared savings (SCE < CE)", OVERHEAD_SHARED_SAVE_COLOR),
+    (f"{OVERHEAD_SCE_ONLY_MARKER} SCE-only overhead", OVERHEAD_SCE_ONLY_COLOR),
+    (f"{OVERHEAD_SHARED_ADD_MARKER} Shared overhead (SCE > CE)", OVERHEAD_SHARED_ADD_COLOR),
+    (f"{OVERHEAD_SHARED_SAVE_MARKER} Shared savings (SCE < CE)", OVERHEAD_SHARED_SAVE_COLOR),
 )
 MINUS_SIGN = "\u2212"
 
@@ -296,12 +299,22 @@ def _overhead_bar_color(diff_s: float, *, sce_only: bool) -> str:
     return OVERHEAD_SHARED_SAVE_COLOR
 
 
+def _overhead_row_label(label: str, pct_of_net: float, *, sce_only: bool) -> str:
+    if sce_only:
+        return f"{label}{OVERHEAD_SCE_ONLY_MARKER}"
+    if abs(pct_of_net) < OVERHEAD_PCT_ZERO_EPS:
+        return label
+    marker = OVERHEAD_SHARED_ADD_MARKER if pct_of_net > 0 else OVERHEAD_SHARED_SAVE_MARKER
+    return f"{label}{marker}"
+
+
 def overhead_breakdown_figure(df: pd.DataFrame) -> None:
     rows = _overhead_breakdown_rows(df)
     if rows is None:
         return
 
     colors = [_overhead_bar_color(r.diff_s, sce_only=r.sce_only) for r in rows.itertuples(index=False)]
+    y_labels = [_overhead_row_label(r.label, r.pct_of_net, sce_only=r.sce_only) for r in rows.itertuples(index=False)]
 
     fig, ax = plt.subplots(figsize=OVERHEAD_FIG_SIZE)
     y_positions = list(range(len(rows)))
@@ -316,7 +329,7 @@ def overhead_breakdown_figure(df: pd.DataFrame) -> None:
     ax.axvline(0.0, color="#444444", linewidth=0.9, zorder=3)
     ax.invert_yaxis()
     ax.set_yticks(y_positions)
-    ax.set_yticklabels(rows["label"])
+    ax.set_yticklabels(y_labels)
     ax.tick_params(axis="y", length=0, pad=5)
     ax.grid(axis="y", visible=False)
     ax.xaxis.set_major_formatter(FuncFormatter(_format_pct_tick))
