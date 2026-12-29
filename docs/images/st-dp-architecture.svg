@@ -9,74 +9,74 @@
     <marker id="other" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1f2937"/></marker>
   </defs>
   <rect x="0.75" y="0.75" width="1198.5" height="798.5" rx="16" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
-  <rect x="540" y="40" width="260" height="540" rx="20" fill="#f6f2fb" stroke="#cbbfdd" stroke-width="2"/>
-  <rect x="40" y="90" width="250" height="160" rx="14" fill="#eaf5eb" stroke="#7fc784" stroke-width="2"/>
-  <rect x="300" y="290" width="200" height="100" rx="14" fill="#fef3cf" stroke="#d6b656" stroke-width="2"/>
-  <rect x="820" y="240" width="190" height="100" rx="14" fill="#fef3cf" stroke="#d6b656" stroke-width="2"/>
-  <rect x="968" y="380" width="196" height="85" rx="14" fill="#fbe5fb" stroke="#a879b0" stroke-width="2"/>
-  <rect x="968" y="560" width="196" height="90" rx="14" fill="#fbe5fb" stroke="#a879b0" stroke-width="2"/>
-  <rect x="540" y="660" width="260" height="90" rx="14" fill="#fbe1dd" stroke="#b0402f" stroke-width="2"/>
-  <rect x="40" y="660" width="250" height="90" rx="14" fill="#ecdfd8" stroke="#b8988a" stroke-width="2"/>
-  <path d="M290 170H375" fill="none" stroke="#0b6b3a" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#data)"/>
-  <path d="M400 238V290" fill="none" stroke="#0b6b3a" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#data)"/>
-  <path d="M165 250V340H300" fill="none" stroke="#1f2937" stroke-width="2.6" stroke-linejoin="round" stroke-dasharray="11 8" marker-start="url(#other)" marker-end="url(#other)"/>
-  <text x="154" y="302" font-size="18" font-weight="700" fill="#0f172a" text-anchor="end">Query</text>
-  <path d="M430 390V450H560" fill="none" stroke="#0b6b3a" stroke-width="2.6" stroke-linejoin="round" marker-start="url(#data)" marker-end="url(#data)"/>
-  <path d="M540 690H350V390" fill="none" stroke="#1f2937" stroke-width="2.6" stroke-linejoin="round" stroke-dasharray="11 8" marker-end="url(#other)"/>
-  <text x="338" y="562" font-size="18" font-weight="700" fill="#0f172a" text-anchor="end">Reads</text>
-  <path d="M290 725H540" fill="none" stroke="#1f2937" stroke-width="2.6" stroke-linejoin="round" stroke-dasharray="11 8" marker-start="url(#other)" marker-end="url(#other)"/>
-  <text x="415" y="751" font-size="18" font-weight="700" fill="#0f172a" text-anchor="middle">Audit</text>
-  <path d="M670 332V232" fill="none" stroke="#1f2937" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#other)"/>
-  <path d="M670 528V660" fill="none" stroke="#b0402f" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#log)"/>
-  <text x="684" y="626" font-size="18" font-weight="700" fill="#0f172a" text-anchor="start">Log</text>
-  <path d="M800 145H874" fill="none" stroke="#4c1d95" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#algorithm)"/>
-  <path d="M910 190V240" fill="none" stroke="#4c1d95" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#algorithm)"/>
-  <path d="M860 340V410H780" fill="none" stroke="#4c1d95" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#algorithm)"/>
-  <path d="M925 340V410H968" fill="none" stroke="#1f2937" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#other)"/>
-  <text x="938" y="369" font-size="18" font-weight="700" fill="#0f172a" text-anchor="start">Register</text>
-  <path d="M780 450H968" fill="none" stroke="#f97316" stroke-width="2.6" stroke-linejoin="round" marker-start="url(#attestation)" marker-end="url(#attestation)"/>
-  <path d="M780 490H1070V560" fill="none" stroke="#0b6b3a" stroke-width="2.6" stroke-linejoin="round" marker-start="url(#data)" marker-end="url(#data)"/>
-  <g transform="translate(72 108) scale(2)" fill="#15803d" stroke="#15803d" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="7.500" r="4.500"/><path d="M3 22a9 8 0 0 1 18 0z"/></g>
-  <text x="200" y="126.0" font-size="18" font-weight="700" fill="#0f172a" text-anchor="middle">Data Subject</text>
-  <text x="200" y="150.0" font-size="18" font-weight="700" fill="#0f172a" text-anchor="middle">(DS)</text>
-  <g transform="translate(90 178) scale(2.5)" fill="none" stroke="#15803d" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="13" rx="1"/><path d="M12 16v4M7 21h10"/></g>
-  <g transform="translate(178 178) scale(2.5)" fill="none" stroke="#15803d" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="1.500" width="12" height="21" rx="2"/><path d="M6 5h12M6 18.500h12"/></g>
-  <g transform="translate(364 122) scale(3)" fill="none" stroke="#0b6b3a" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a1 1 0 0 0-1 1v18a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V7zM14 2v5h5M8.500 11h7M8.500 14.500h7M8.500 18h7"/></g>
-  <text x="400" y="222" font-size="18" font-weight="700" fill="#0f172a" text-anchor="middle">Personal data</text>
-  <text x="400" y="322.0" font-size="18" font-weight="700" fill="#0f172a" text-anchor="middle">Personal Data</text>
-  <text x="400" y="346.0" font-size="18" font-weight="700" fill="#0f172a" text-anchor="middle">Management</text>
-  <text x="400" y="370.0" font-size="18" font-weight="700" fill="#0f172a" text-anchor="middle">(PDM)</text>
-  <g transform="translate(556 58) scale(2.1)" fill="none" stroke="#4c1d95" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="1"/><path d="M9 6.500h2M13 6.500h2M9 10.500h2M13 10.500h2M9 14.500h2M13 14.500h2M10 22v-3.500h4V22"/></g>
-  <text x="700" y="84.0" font-size="18" font-weight="700" fill="#0f172a" text-anchor="middle">Data Controller</text>
-  <text x="700" y="108.0" font-size="18" font-weight="700" fill="#0f172a" text-anchor="middle">(DC)</text>
-  <g transform="translate(637 134) scale(2.75)" fill="none" stroke="#1f2937" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a1 1 0 0 0-1 1v18a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V7zM14 2v5h5M8.500 11h7M8.500 14.500h7M8.500 18h7"/></g>
-  <text x="670" y="224" font-size="18" font-weight="700" fill="#0f172a" text-anchor="middle">Result</text>
-  <path d="M876 100h48l20 20v70h-68zM924 100v20h20" fill="#ffffff" stroke="#4c1d95" stroke-width="3" stroke-linejoin="round"/>
-  <text x="910" y="155" font-size="18" font-weight="700" fill="#4c1d95" text-anchor="middle">func()</text>
-  <text x="915" y="284.0" font-size="18" font-weight="700" fill="#0f172a" text-anchor="middle">Algorithm</text>
-  <text x="915" y="308.0" font-size="18" font-weight="700" fill="#0f172a" text-anchor="middle">Registry (AR)</text>
-  <path d="M562 370H580M760 370H778M562 410H580M760 410H778M562 450H580M760 450H778M562 490H580M760 490H778M610 317V335M610 525V543M650 317V335M650 525V543M690 317V335M690 525V543M730 317V335M730 525V543" stroke="#f97316" stroke-width="7" stroke-linecap="round"/>
-  <rect x="580" y="335" width="180" height="190" rx="10" fill="#ffffff" stroke="#f97316" stroke-width="7"/>
-  <path d="M602 396V357H641M699 357H738V396M738 464V503H699M641 503H602V464" fill="none" stroke="#f97316" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
-  <text x="670" y="424.0" font-size="22" font-weight="700" fill="#0f172a" text-anchor="middle">SCE</text>
-  <text x="670" y="448.0" font-size="22" font-weight="700" fill="#0f172a" text-anchor="middle">(TEE)</text>
-  <g transform="translate(986 404) scale(1.6)" fill="none" stroke="#1f2937" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l8 3v6c0 5-3.400 9-8 11c-4.600-2-8-6-8-11V5zM8.500 12l2.500 2.500l4.500-5"/></g>
-  <text x="1094" y="429" font-size="18" font-weight="700" fill="#0f172a" text-anchor="middle">Verifier</text>
-  <g transform="translate(984 587) scale(1.5)" fill="none" stroke="#1f2937" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.500" cy="16.500" r="4.500"/><path d="M10.700 13.300L21 3M16 8l3 3"/></g>
-  <text x="1094" y="587.0" font-size="18" font-weight="700" fill="#0f172a" text-anchor="middle">Key</text>
-  <text x="1094" y="611.0" font-size="18" font-weight="700" fill="#0f172a" text-anchor="middle">Management</text>
-  <text x="1094" y="635.0" font-size="18" font-weight="700" fill="#0f172a" text-anchor="middle">Service</text>
-  <g transform="translate(566 682) scale(1.95)" fill="none" stroke="#b0402f" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a1 1 0 0 0-1 1v18a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V7zM14 2v5h5M8.500 11h7M8.500 14.500h7M8.500 18h7"/></g>
-  <rect x="562" y="682" width="34" height="16" rx="3" fill="#b0402f"/>
-  <text x="579" y="694.5" font-size="12" font-weight="700" fill="#ffffff" text-anchor="middle">LOG</text>
-  <text x="692" y="711" font-size="18" font-weight="700" fill="#0f172a" text-anchor="middle">Log Service</text>
-  <g transform="translate(58 680) scale(2.1)" fill="none" stroke="#5b2c4a" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-6l9 6zM5 9v9M10 9v9M14 9v9M19 9v9M3 21h18"/></g>
-  <text x="200" y="699.0" font-size="18" font-weight="700" fill="#0f172a" text-anchor="middle">Supervisory</text>
-  <text x="200" y="723.0" font-size="18" font-weight="700" fill="#0f172a" text-anchor="middle">Authority (SA)</text>
-  <path d="M936 694H972" stroke="#0b6b3a" stroke-width="6" stroke-linecap="round"/>
-  <text x="988" y="700" font-size="18" font-weight="500" fill="#0f172a" text-anchor="start">Data flow</text>
-  <path d="M936 722H972" stroke="#4c1d95" stroke-width="6" stroke-linecap="round"/>
-  <text x="988" y="728" font-size="18" font-weight="500" fill="#0f172a" text-anchor="start">Algorithm flow</text>
-  <path d="M936 750H972" stroke="#f97316" stroke-width="6" stroke-linecap="round"/>
-  <text x="988" y="756" font-size="18" font-weight="500" fill="#0f172a" text-anchor="start">Remote attestation</text>
+  <rect x="470" y="40" width="260" height="560" rx="20" fill="#f6f2fb" stroke="#cbbfdd" stroke-width="2"/>
+  <rect x="40" y="40" width="200" height="160" rx="14" fill="#eaf5eb" stroke="#7fc784" stroke-width="2"/>
+  <rect x="230" y="240" width="200" height="100" rx="14" fill="#fef3cf" stroke="#d6b656" stroke-width="2"/>
+  <rect x="770" y="240" width="200" height="100" rx="14" fill="#fef3cf" stroke="#d6b656" stroke-width="2"/>
+  <rect x="960" y="400" width="200" height="100" rx="14" fill="#fbe5fb" stroke="#a879b0" stroke-width="2"/>
+  <rect x="960" y="660" width="200" height="100" rx="14" fill="#fbe5fb" stroke="#a879b0" stroke-width="2"/>
+  <rect x="470" y="660" width="260" height="100" rx="14" fill="#fbe1dd" stroke="#b0402f" stroke-width="2"/>
+  <rect x="40" y="660" width="200" height="100" rx="14" fill="#ecdfd8" stroke="#b8988a" stroke-width="2"/>
+  <path d="M240 120H305.9" fill="none" stroke="#0b6b3a" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#data)"/>
+  <path d="M330 186V237.7" fill="none" stroke="#0b6b3a" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#data)"/>
+  <path d="M140 202.3V290H227.7" fill="none" stroke="#1f2937" stroke-width="2.6" stroke-linejoin="round" stroke-dasharray="11 8.17 11 8.17 11 8.17 11 8.17 22 8.17 11 8.17 11 8.17 11 8.17 11 0" marker-start="url(#other)" marker-end="url(#other)"/>
+  <path d="M970 290H1060V397.7" fill="none" stroke="#1f2937" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#other)"/>
+  <path d="M380 342.3V450H487.2" fill="none" stroke="#0b6b3a" stroke-width="2.6" stroke-linejoin="round" marker-start="url(#data)" marker-end="url(#data)"/>
+  <path d="M540 660V630H280V342.3" fill="none" stroke="#1f2937" stroke-width="2.6" stroke-linejoin="round" stroke-dasharray="11 8 22 8.15 11 8.15 11 8.15 11 8.15 11 8.15 11 8.15 11 8.15 11 8.15 11 8.15 11 8.15 11 8.15 11 8.15 11 8.15 22 7.45 11 7.45 11 7.45 11 7.45 11 7.45 11 7.45 11 7.45 11 7.45 11 7.45 11 7.45 11 7.45 11 7.45 11 7.45 11 7.45 11 7.45 11 0" marker-end="url(#other)"/>
+  <path d="M242.3 710H467.7" fill="none" stroke="#1f2937" stroke-width="2.6" stroke-linejoin="round" stroke-dasharray="11 8.49 11 8.49 11 8.49 11 8.49 11 8.49 11 8.49 11 8.49 11 8.49 11 8.49 11 8.49 11 8.49 11 0" marker-start="url(#other)" marker-end="url(#other)"/>
+  <path d="M600 328.5V246" fill="none" stroke="#1f2937" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#other)"/>
+  <path d="M600 571.5V657.7" fill="none" stroke="#b0402f" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#log)"/>
+  <path d="M730 120H833.2" fill="none" stroke="#4c1d95" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#algorithm)"/>
+  <path d="M870 162V237.7" fill="none" stroke="#4c1d95" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#algorithm)"/>
+  <path d="M870 340V380H712.8" fill="none" stroke="#4c1d95" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#algorithm)"/>
+  <path d="M712.8 450H957.7" fill="none" stroke="#f97316" stroke-width="2.6" stroke-linejoin="round" marker-start="url(#attestation)" marker-end="url(#attestation)"/>
+  <path d="M712.8 520H1060V657.7" fill="none" stroke="#0b6b3a" stroke-width="2.6" stroke-linejoin="round" marker-start="url(#data)" marker-end="url(#data)"/>
+  <text x="128" y="251.44" font-size="18" font-weight="700" fill="#0f172a" text-anchor="end">Query</text>
+  <text x="1072" y="351.44" font-size="18" font-weight="700" fill="#0f172a" text-anchor="start">Register</text>
+  <text x="268" y="491.44" font-size="18" font-weight="700" fill="#0f172a" text-anchor="end">Reads</text>
+  <text x="355" y="734.84" font-size="18" font-weight="700" fill="#0f172a" text-anchor="middle">Audit</text>
+  <text x="612" y="636.44" font-size="18" font-weight="700" fill="#0f172a" text-anchor="start">Log</text>
+  <g transform="translate(49.18 52.42) scale(2.526)" fill="#15803d" stroke="#15803d" stroke-width="1.43" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="7.5" r="4.5"/><path d="M3 22a9 8 0 0 1 18 0z"/></g>
+  <text x="168.74" y="78.44" font-size="18" font-weight="700" fill="#0f172a" text-anchor="middle">Data Subject</text>
+  <text x="168.74" y="102.44" font-size="18" font-weight="700" fill="#0f172a" text-anchor="middle">(DS)</text>
+  <g transform="translate(83.53 125.33) scale(2.556)" fill="none" stroke="#15803d" stroke-width="1.41" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="1"/><path d="M12 17v4M7 21h10"/></g>
+  <g transform="translate(150 128.4) scale(2.3)" fill="none" stroke="#15803d" stroke-width="1.57" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M6 5.5h12M6 18.5h12"/></g>
+  <g transform="translate(294 84) scale(3)" fill="none" stroke="#0b6b3a" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a1 1 0 0 0-1 1v18a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V7zM14 2v5h5M8.5 11h7M8.5 14.5h7M8.5 18h7"/></g>
+  <text x="330" y="174.84" font-size="18" font-weight="700" fill="#0f172a" text-anchor="middle">Personal data</text>
+  <text x="330" y="272.44" font-size="18" font-weight="700" fill="#0f172a" text-anchor="middle">Personal Data</text>
+  <text x="330" y="296.44" font-size="18" font-weight="700" fill="#0f172a" text-anchor="middle">Management</text>
+  <text x="330" y="320.44" font-size="18" font-weight="700" fill="#0f172a" text-anchor="middle">(PDM)</text>
+  <g transform="translate(500.2 55.2) scale(2.4)" fill="none" stroke="#4c1d95" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="1"/><path d="M9 6.5h2M13 6.5h2M9 10.5h2M13 10.5h2M9 14.5h2M13 14.5h2M10 22v-3.5h4V22"/></g>
+  <text x="622.8" y="78.44" font-size="18" font-weight="700" fill="#0f172a" text-anchor="middle">Data Controller</text>
+  <text x="622.8" y="102.44" font-size="18" font-weight="700" fill="#0f172a" text-anchor="middle">(DC)</text>
+  <g transform="translate(564 144) scale(3)" fill="none" stroke="#1f2937" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a1 1 0 0 0-1 1v18a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V7zM14 2v5h5M8.5 11h7M8.5 14.5h7M8.5 18h7"/></g>
+  <text x="600" y="234.84" font-size="18" font-weight="700" fill="#0f172a" text-anchor="middle">Result</text>
+  <path d="M836 78h48l20 20v64h-68zM884 78v20h20" fill="#ffffff" stroke="#4c1d95" stroke-width="3" stroke-linejoin="round"/>
+  <text x="870" y="136.44" font-size="18" font-weight="700" fill="#4c1d95" text-anchor="middle">func()</text>
+  <text x="870" y="284.44" font-size="18" font-weight="700" fill="#0f172a" text-anchor="middle">Algorithm</text>
+  <text x="870" y="308.44" font-size="18" font-weight="700" fill="#0f172a" text-anchor="middle">Registry (AR)</text>
+  <path d="M492 380H510M690 380H708M492 450H510M690 450H708M492 520H510M690 520H708M540 332V350M540 550V568M600 332V350M600 550V568M660 332V350M660 550V568" stroke="#f97316" stroke-width="7" stroke-linecap="round"/>
+  <rect x="510" y="350" width="180" height="200" rx="10" fill="#ffffff" stroke="#f97316" stroke-width="7"/>
+  <path d="M532 411V372H571M629 372H668V411M668 489V528H629M571 528H532V489" fill="none" stroke="#f97316" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+  <text x="600" y="445.88" font-size="22" font-weight="700" fill="#0f172a" text-anchor="middle">SCE</text>
+  <text x="600" y="469.88" font-size="22" font-weight="700" fill="#0f172a" text-anchor="middle">(TEE)</text>
+  <g transform="translate(999.01 426) scale(2)" fill="none" stroke="#1f2937" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l8 3v6c0 5-3.4 9-8 11c-4.6-2-8-6-8-11V5zM8.5 12l2.5 2.5l4.5-5"/></g>
+  <text x="1082" y="456.44" font-size="18" font-weight="700" fill="#0f172a" text-anchor="middle">Verifier</text>
+  <g transform="translate(975 686) scale(2)" fill="none" stroke="#1f2937" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="16.5" r="4.5"/><path d="M10.7 13.3L21 3M16 8l3 3"/></g>
+  <text x="1084" y="692.44" font-size="18" font-weight="700" fill="#0f172a" text-anchor="middle">Key</text>
+  <text x="1084" y="716.44" font-size="18" font-weight="700" fill="#0f172a" text-anchor="middle">Management</text>
+  <text x="1084" y="740.44" font-size="18" font-weight="700" fill="#0f172a" text-anchor="middle">Service</text>
+  <g transform="translate(514.2 681.2) scale(2.4)" fill="none" stroke="#b0402f" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a1 1 0 0 0-1 1v18a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V7zM14 2v5h5M8.5 11h7M8.5 14.5h7M8.5 18h7"/></g>
+  <text x="622.8" y="716.44" font-size="18" font-weight="700" fill="#0f172a" text-anchor="middle">Log Service</text>
+  <rect x="523" y="710" width="40" height="16" rx="3" fill="#b0402f"/>
+  <text x="543" y="722.3" font-size="12" font-weight="700" fill="#ffffff" text-anchor="middle">LOG</text>
+  <g transform="translate(46.33 683.33) scale(2.222)" fill="none" stroke="#5b2c4a" stroke-width="1.62" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-6l9 6zM5 9v9M9.67 9v9M14.33 9v9M19 9v9M3 21h18"/></g>
+  <text x="166" y="704.44" font-size="18" font-weight="700" fill="#0f172a" text-anchor="middle">Supervisory</text>
+  <text x="166" y="728.44" font-size="18" font-weight="700" fill="#0f172a" text-anchor="middle">Authority (SA)</text>
+  <path d="M773 680H797" stroke="#0b6b3a" stroke-width="6" stroke-linecap="round"/>
+  <text x="810" y="685.73" font-size="16" font-weight="500" fill="#0f172a" text-anchor="start">Data flow</text>
+  <path d="M773 710H797" stroke="#4c1d95" stroke-width="6" stroke-linecap="round"/>
+  <text x="810" y="715.73" font-size="16" font-weight="500" fill="#0f172a" text-anchor="start">Algorithm flow</text>
+  <path d="M773 740H797" stroke="#f97316" stroke-width="6" stroke-linecap="round"/>
+  <text x="810" y="745.73" font-size="16" font-weight="500" fill="#0f172a" text-anchor="start">Remote attestation</text>
 </svg>
