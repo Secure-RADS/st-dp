@@ -18,7 +18,7 @@ commitment and no security guarantee. Licensed under the Apache License 2.0; see
 
 ## Architecture
 
-![ST-DP architecture](docs/images/st-dp-architecture.png)
+![ST-DP architecture](docs/images/st-dp-architecture.svg)
 
 ST-DP separates the Data Controller that decides why personal data is processed from the services
 that store, process, and audit it. Green lines are data flows, purple lines are algorithm flows, and

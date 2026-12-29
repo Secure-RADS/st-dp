@@ -6,7 +6,7 @@ Computing Environment (SCE) and its supporting evaluation services on AWS Nitro 
 Secure-RADS), alongside the trusted Docker Computing Environment (CE) baseline (`rads/`, RADS) for
 performance and overhead comparison.
 
-![ST-DP architecture](images/st-dp-architecture.png)
+![ST-DP architecture](images/st-dp-architecture.svg)
 
 ## Components
 
