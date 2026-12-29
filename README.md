@@ -29,7 +29,8 @@ This is research code, not production software. Use synthetic data and an isolat
 The benchmark runs the same clinical-trial eligibility algorithm in the SCE and in a baseline Computing
 Environment (CE), a plain Docker container on a host that is assumed to be trusted, with matching
 compute limits. It covers 15 dataset sizes from 10,000 to 150,000 synthetic health records, with 10
-runs per size on each side (300 runs in total).
+runs per size on each side (300 runs in total). Times are means, measured from the run request until
+the result is stored.
 
 - The SCE adds 6.1-8.0% to end-to-end execution time depending on dataset size, 6.8% (7.3 s) on
   average.
@@ -45,16 +46,16 @@ phases stayed the same. Hosts that are already running were not measured.
 
 <table>
   <tr>
-    <th width="25%" align="left">Records</th>
-    <th width="25%" align="left">CE baseline</th>
-    <th width="25%" align="left">SCE</th>
-    <th width="25%" align="left">Overhead</th>
+    <th width="300" align="left">Records</th>
+    <th width="300" align="left">CE baseline</th>
+    <th width="300" align="left">SCE</th>
+    <th width="300" align="left">Overhead</th>
   </tr>
   <tr>
-    <td>10,000</td>
-    <td>90.2 s</td>
-    <td>96.9 s</td>
-    <td>+7.5%</td>
+    <td width="25%">10,000</td>
+    <td width="25%">90.2 s</td>
+    <td width="25%">96.9 s</td>
+    <td width="25%">+7.5%</td>
   </tr>
   <tr>
     <td>80,000</td>
@@ -67,9 +68,6 @@ phases stayed the same. Hosts that are already running were not measured.
     <td>125.0 s</td>
     <td>133.8 s</td>
     <td>+7.0%</td>
-  </tr>
-  <tr>
-    <td colspan="4">Mean end-to-end time over 10 runs per size on each side, measured from the run request until the result is stored. Overhead is relative to the CE baseline.</td>
   </tr>
 </table>
 
