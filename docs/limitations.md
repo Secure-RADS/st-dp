@@ -16,6 +16,12 @@ account or with real personal data.
 
 - The enclave reads its webhook URL from the untrusted parent host's `runInfo`. Results stay signed,
   so a swapped URL can redirect or withhold a result, not forge one.
+- Algorithms are not vetted, and output is not checked. A registered algorithm can return the records it
+  reads.
+- Subject access is logged only after the algorithm succeeds. An algorithm that receives decrypted
+  records and then fails leaves no entry.
+- Only the record `Data` payload is envelope-encrypted. `RecordId` and `DataSubjectId` are readable by
+  the PDM service.
 - Record encryption uses AES-GCM without associated data (AAD).
 - Each deploy re-derives TLS pins from the live endpoints (trust on first use).
 

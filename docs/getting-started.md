@@ -12,12 +12,14 @@ Enter the repository environment:
 devbox shell
 ```
 
-The environment includes AWS CLI v2, Bun, Go, Docker CLI and Compose, Make, OpenSSL, Python, SSH, curl, and jq. Confirm Docker can build Linux ARM64 images:
+The environment includes AWS CLI v2, Bun, Go, Docker CLI and Compose, Make, OpenSSL, Python, uv, SSH, curl, and jq. Confirm Docker can build Linux ARM64 images:
 
 ```sh
 docker info
 docker buildx inspect
 ```
+
+The build targets run the same check and stop early when the daemon is unreachable or `linux/arm64` is missing. On x86 Linux, `docker run --privileged --rm tonistiigi/binfmt --install arm64` adds the emulation.
 
 On Linux, the current user must be allowed to access the Docker socket. On macOS and Windows, start Docker Desktop before entering the Devbox shell.
 

@@ -12,7 +12,8 @@
     "openssh@latest",
     "openssl@latest",
     "pre-commit@latest",
-    "python3@latest"
+    "python3@latest",
+    "uv@latest"
   ],
   "shell": {
     "init_hook": [
