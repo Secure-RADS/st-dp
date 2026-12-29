@@ -5,4 +5,3 @@ build/
 *.egg-info/
 dist/
 node_modules/
-results/site/

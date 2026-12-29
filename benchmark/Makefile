@@ -12,11 +12,7 @@ TREE_FLAGS := --trees $(TREES)
 RUN_FLAGS := --reps $(REPS) $(TREE_FLAGS) --skip-generate --skip-seed
 SEED_FLAGS := $(TREE_FLAGS) --setup-only
 
-GRAFANA_COMPOSE := grafana/docker-compose.yml
-
-WRANGLER ?= npx --yes wrangler@4
-
-.PHONY: help seed run export plots report site site-deploy dashboard-up dashboard-load dashboard-down all
+.PHONY: help seed run export plots report all
 
 help:
 	@echo "benchmark targets:"
@@ -24,12 +20,7 @@ help:
 	@echo "  make run       # rebuild + register the algorithm, then size sweep (override REPS= TREES=)"
 	@echo "  make export    # results/raw/ -> phase-timings.csv + telemetry-events.csv"
 	@echo "  make plots     # phase-timings.csv -> results/figures/*.png"
-	@echo "  make report    # export + render + deploy the dashboard site"
-	@echo "  make site      # render the Grafana dashboard -> results/site/index.html"
-	@echo "  make site-deploy # publish results/site to Cloudflare Workers"
-	@echo "  make dashboard-up   # start Grafana + Postgres and load phase-timings.csv"
-	@echo "  make dashboard-load # reload phase-timings.csv into the running stack"
-	@echo "  make dashboard-down # stop and remove the dashboard containers"
+	@echo "  make report    # export + plots"
 	@echo "  make all       # seed + run + report"
 	@echo ""
 	@echo "examples:"
@@ -37,7 +28,6 @@ help:
 	@echo "  make run REPS=1"
 	@echo "  make run TREES=rads REPS=2"
 	@echo "  make export && make plots"
-	@echo "  make export && make site"
 	@echo "  make all REPS=3"
 
 seed:
@@ -52,32 +42,7 @@ export:
 plots:
 	uv run python -m plot
 
-report: export site-deploy
-
-site: dashboard-up
-	uv run python -m grafana_site
-	@echo "site: results/site/index.html"
-
-site-deploy: site
-	$(call env_require,CLOUDFLARE_ACCOUNT_ID)
-	@if [ -n "$(CLOUDFLARE_API_KEY)" ]; then \
-		env -u CLOUDFLARE_API_TOKEN CLOUDFLARE_EMAIL="$(CLOUDFLARE_EMAIL)" CLOUDFLARE_API_KEY="$(CLOUDFLARE_API_KEY)" \
-			CLOUDFLARE_ACCOUNT_ID="$(CLOUDFLARE_ACCOUNT_ID)" $(WRANGLER) deploy --config wrangler.jsonc; \
-	else \
-		env -u CLOUDFLARE_API_TOKEN CLOUDFLARE_EMAIL="$(CLOUDFLARE_EMAIL)" CLOUDFLARE_API_KEY="$(CLOUDFLARE_API_TOKEN)" \
-			CLOUDFLARE_ACCOUNT_ID="$(CLOUDFLARE_ACCOUNT_ID)" $(WRANGLER) deploy --config wrangler.jsonc; \
-	fi
-
-dashboard-up:
-	docker compose -f $(GRAFANA_COMPOSE) up -d --wait
-	$(MAKE) dashboard-load
-
-dashboard-load:
-	uv run python -m grafana_load
-	@echo "Grafana: http://127.0.0.1:3001/d/bench/sce-benchmark"
-
-dashboard-down:
-	docker compose -f $(GRAFANA_COMPOSE) down
+report: export plots
 
 all:
 	uv run python -m execute --reps $(REPS) $(TREE_FLAGS)

@@ -7,7 +7,6 @@ dependencies = [
     "httpx>=0.29",
     "matplotlib>=3.11",
     "pandas>=3.1",
-    "psycopg[binary]>=3.3",
     "pydantic>=2.14",
     "richuru>=0.1.1",
     "seaborn>=0.13",

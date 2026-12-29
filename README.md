@@ -99,7 +99,7 @@ run launches a per-run EC2 instance. Use a dedicated research account.
 | [`secure/samples/`](secure/samples/README.md) and [`rads/samples/`](rads/samples/README.md) | Five sample Data Controller apps across Python, Go, Node, and Rust |
 | [`seeding/`](seeding/README.md) | Synthetic dataset generator and DynamoDB seeders for both trees |
 | [`secure/transparency-portal/`](secure/transparency-portal/README.md) and [`rads/transparency-portal/`](rads/transparency-portal/README.md) | Data Subject access lookup and Supervisory Authority read-only dashboard |
-| [`benchmark/`](benchmark/README.md) | SCE vs CE size sweeps (10k to 150k synthetic e-health records), paper figures, local Grafana stack, and [live report](https://benchmark.secure-rads.org) |
+| [`benchmark/`](benchmark/README.md) | SCE vs CE size sweeps (10k to 150k synthetic e-health records) and paper figures |
 
 ## Documentation
 
