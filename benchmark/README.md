@@ -124,6 +124,8 @@ To export one sweep only, move other `results/raw/sweep-*.json` files aside firs
 - `sweep-cost.png`: total estimated execution cost vs dataset size
 - `sweep-cost-services.png`: mean execution cost broken down by AWS service
 
+The root `README.md` uses white-background copies of `sweep-scaling.png` and `sweep-overhead-breakdown.png`, stored as `docs/images/benchmark-scaling.png` and `docs/images/benchmark-overhead-breakdown.png`. Refresh both copies and the numbers in its Results section after a new sweep.
+
 ```sh
 make plots
 ```

@@ -44,6 +44,32 @@ transparency portal's read-only authority view.
 See [`docs/architecture.md`](docs/architecture.md) for component responsibilities, build and execution
 mechanics, and observability.
 
+## Results
+
+The benchmark runs the same clinical-trial eligibility algorithm in the SCE and the CE baseline over
+10,000 to 150,000 synthetic e-health records, with 10 runs per size on each side (300 runs in total).
+
+- **The SCE adds 6-8% to end-to-end execution time**, 6.8% (7.3 s) on average.
+- Execution time grows linearly with dataset size in both environments, by about 2.5 s (CE) and 2.6 s
+  (SCE) per 10,000 records.
+- Enclave boot takes 5.6 s, equal to 77% of the net overhead. Decryption adds 0.9 s and remote
+  attestation 0.5 s.
+
+| Records | CE baseline | SCE | Overhead |
+| --- | --- | --- | --- |
+| 10,000 | 90.2 s | 96.9 s | +7.5% |
+| 80,000 | 106.9 s | 115.5 s | +8.0% |
+| 150,000 | 125.0 s | 133.8 s | +7.0% |
+
+![Execution time against dataset size for the SCE and the CE baseline](docs/images/benchmark-scaling.png)
+
+![Share of the mean net SCE overhead by execution phase](docs/images/benchmark-overhead-breakdown.png)
+
+Every run launches a new EC2 instance, and that cold start accounts for 71-74% of the mean execution
+time. The overhead percentages include it, so they would differ on pre-provisioned hosts.
+
+See [`benchmark/`](benchmark/README.md) for the method, raw data, and remaining figures.
+
 ## Quick start
 
 Commands run through [Devbox](https://www.jetify.com/docs/devbox/) with a running Docker daemon and
