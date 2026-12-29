@@ -77,8 +77,7 @@ phases stayed the same. Hosts that are already running were not measured.
 
 <img alt="Share of the mean net SCE overhead by execution phase" src="docs/images/benchmark-overhead-breakdown.svg" width="100%">
 
-See the [benchmark report](https://benchmark.secure-rads.org) for interactive charts,
-[`benchmark/`](benchmark/README.md) for the method and remaining figures, and
+See [`benchmark/`](benchmark/README.md) for the method and remaining figures, and
 [`phase-timings.csv`](benchmark/results/phase-timings.csv) for the per-run measurements.
 
 ## Architecture
@@ -172,8 +171,7 @@ make benchmark-plots           # draw the figures in benchmark/results/figures/
 make down
 ```
 
-`make benchmark` also publishes the report site to Cloudflare, so use the separate targets above for
-reproduction. To redraw those figures from the committed measurements without calling AWS, run only
+To redraw the figures from the committed measurements without calling AWS, run only
 `make benchmark-plots`. It still needs a `.env`, and it does not update the charts in this README.
 
 ## Repository guide
@@ -183,7 +181,7 @@ reproduction. To redraw those figures from the committed measurements without ca
 | [`secure/`](secure/) | SCE implementation on Nitro Enclaves, with [sample algorithms](secure/samples/README.md) and the [transparency portal](secure/transparency-portal/README.md) |
 | [`rads/`](rads/) | Docker baseline, with matching [sample algorithms](rads/samples/README.md) and [portal](rads/transparency-portal/README.md) |
 | [`seeding/`](seeding/README.md) | Synthetic dataset generator and database seeders |
-| [`benchmark/`](benchmark/README.md) | Size sweeps, raw measurements, figures, and local Grafana stack |
+| [`benchmark/`](benchmark/README.md) | Size sweeps, raw measurements, and figures |
 | [`docs/architecture.md`](docs/architecture.md) | Component responsibilities, build and execution phases, and observability |
 | [`docs/getting-started.md`](docs/getting-started.md) | Prerequisites, credentials, and deployment in a new AWS account |
 | [`docs/running.md`](docs/running.md) | Operating requirements, cost safety, make targets, and CSV exports |
