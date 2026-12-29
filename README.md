@@ -5,11 +5,11 @@
 </p>
 
 <p align="center">
-  <a href="https://secure-rads.org"><img alt="Project site" src="https://img.shields.io/badge/Project_site-secure--rads.org-4c1d95?style=flat-square"></a>
-  <a href="https://benchmark.secure-rads.org"><img alt="Benchmark report" src="https://img.shields.io/badge/Benchmark-report-0b6b3a?style=flat-square"></a>
-  <a href="docs/getting-started.md"><img alt="Getting started" src="https://img.shields.io/badge/Docs-getting_started-1f2937?style=flat-square"></a>
-  <a href="#citation"><img alt="Citation" src="https://img.shields.io/badge/Cite-ACSW_2025-f97316?style=flat-square"></a>
-  <a href="LICENSE"><img alt="License: Apache 2.0" src="https://img.shields.io/badge/License-Apache_2.0-b0402f?style=flat-square"></a>
+  <a href="https://secure-rads.org"><img alt="Project site" src="docs/images/buttons/project-site.svg" height="36"></a>
+  <a href="https://benchmark.secure-rads.org"><img alt="Benchmark report" src="docs/images/buttons/benchmark-report.svg" height="36"></a>
+  <a href="docs/getting-started.md"><img alt="Getting started" src="docs/images/buttons/getting-started.svg" height="36"></a>
+  <a href="#citation"><img alt="Citation" src="docs/images/buttons/cite.svg" height="36"></a>
+  <a href="LICENSE"><img alt="License: Apache 2.0" src="docs/images/buttons/license.svg" height="36"></a>
 </p>
 
 ![ST-DP architecture](docs/images/st-dp-architecture.svg)
