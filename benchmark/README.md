@@ -15,7 +15,7 @@ make seed      # generate + upload + BatchWrite PDM
 make run       # rebuild + register the algorithm, then size sweep (needs a prior seed, or existing PDM rows)
 make export    # results/raw/ -> phase-timings.csv + telemetry-events.csv
 make plots     # phase-timings.csv -> results/figures/*.png
-make report    # export + render + deploy the dashboard site
+make report    # export + plots
 make all       # seed + run + report
 ```
 
@@ -85,7 +85,6 @@ uv run python -m execute --setup-only
 uv run python -m execute --skip-generate --skip-seed --reps 1
 uv run python -m export
 uv run python -m plot
-uv run python -m grafana_site
 ```
 
 | Flag | Meaning |
@@ -104,7 +103,7 @@ Each sweep writes `results/raw/sweep-<unix>.json`. Stop with Ctrl-C and terminat
 
 ```sh
 make export    # every results/raw/sweep-*.json + telemetry-service + cost-service -> phase-timings.csv + telemetry-events.csv
-make report    # export, then render and deploy the static dashboard site
+make report    # export, then generate static paper figures
 ```
 
 `export` writes two CSVs: `results/phase-timings.csv` (one row per run with per-service and total cost estimates plus phase durations and key timestamps) and `results/telemetry-events.csv` (one row per raw `telemetry-service` event for every run: `dataset_size`, `tree`, `run`, `algorithm_id`, `run_id`, `event`, `timestamp`, `received_at`, `origin`, `detail`).
@@ -115,47 +114,18 @@ To export one sweep only, move other `results/raw/sweep-*.json` files aside firs
 
 ### Static paper figures (matplotlib)
 
-`make plots` reads `results/phase-timings.csv` and writes transparent 600 DPI PNG figures to `results/figures/` without touching Grafana or the Cloudflare site:
+`make plots` reads `results/phase-timings.csv` and writes transparent 600 DPI PNG figures to `results/figures/`:
 
 - `sweep-phases.png`: stacked phase breakdown across all dataset sizes
 - `sweep-selected-phases.png`: stacked phase comparison at 10K, 80K, and 150K records
 - `sweep-overhead-breakdown.png`: diverging per-phase share of mean net SCE overhead across all dataset sizes (with Data retrieval split into fetch, decryption, and local write)
 - `sweep-scaling.png`: total execution time vs dataset size
-- `sweep-cost.png`: total estimated execution cost vs dataset size
-- `sweep-cost-services.png`: mean execution cost broken down by AWS service
 
 The root `README.md` uses white-background copies of `sweep-scaling.png` and `sweep-overhead-breakdown.png`, stored as `docs/images/benchmark-scaling.png` and `docs/images/benchmark-overhead-breakdown.png`. Refresh both copies and the numbers in its Results section after a new sweep.
 
 ```sh
 make plots
 ```
-
-### Dashboard (Grafana)
-
-`make dashboard-up` starts a local Grafana + Postgres stack with Docker Compose, loads `results/phase-timings.csv`, and provisions the "SCE Benchmark" dashboard at <http://127.0.0.1:3001/d/bench/sce-benchmark>. The panels cover scaling (total time vs size), total cost vs size, the per-tree phase breakdown, the selected-size (10K/80K/150K) phase breakdown, cost by AWS service, and a runs table.
-
-```sh
-make report         # refresh phase-timings.csv first
-make dashboard-up
-make dashboard-load # after another sweep, reload the rows
-make dashboard-down # stop and remove the containers
-```
-
-The stack binds Grafana to loopback and uses anonymous-admin for local use; do not expose it publicly without authentication in front. It reads only timings and list-price cost estimates, not records or PII. To deploy it, point Grafana at a Postgres populated by `src/grafana_load.py` (or a CloudWatch datasource) and put it behind the usual ALB/CloudFront.
-
-![SCE benchmark dashboard](../docs/images/benchmark-grafana.png)
-
-### Static site (Cloudflare Workers)
-
-`make site` starts the local Grafana stack, renders the whole dashboard to one PNG through the bundled `grafana-image-renderer` (pinned to 3.12.9; v4/v5 crash on this setup), and writes a single self-contained `results/site/index.html` with no server or external assets. `make site-deploy` publishes that directory as a Cloudflare Worker with static assets.
-
-```sh
-make report
-make site          # render the Grafana dashboard -> results/site/index.html
-make site-deploy   # npx wrangler deploy
-```
-
-`make report` (and so `make all`) runs `site-deploy` after `export`, so every benchmark run republishes the page. Deploy requires `CLOUDFLARE_ACCOUNT_ID` in the root `.env`; the existing `CLOUDFLARE_API_TOKEN` (global key) is used for auth, or set `CLOUDFLARE_API_KEY`. The Worker name and asset directory live in `wrangler.jsonc`. It is published at <https://benchmark.secure-rads.org> (Worker custom domain, set in `wrangler.jsonc`). Grafana stays local; the static page is the deployed artifact.
 
 ### Event boundaries
 
@@ -183,7 +153,7 @@ Result delivery starts when the DC app finishes in both trees, so secure-rads in
 
 | Path | Role |
 | --- | --- |
-| `Makefile` | `seed` / `run` / `export` / `plots` / `report` / `site` / `site-deploy` / `all` |
+| `Makefile` | `seed` / `run` / `export` / `plots` / `report` / `all` |
 | `src/execute.py` | Setup and size sweep (`--setup-only`, `--skip-*`) |
 | `src/export.py` | Raw JSON + telemetry-service → `phase-timings.csv` and `telemetry-events.csv` |
 | `src/plot.py` | `phase-timings.csv` → static paper PNG figures |

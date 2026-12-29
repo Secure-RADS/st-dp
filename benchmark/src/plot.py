@@ -12,7 +12,7 @@ import matplotlib.pyplot as plt
 import pandas as pd
 import seaborn as sns
 from matplotlib.patches import Patch
-from matplotlib.ticker import FuncFormatter, PercentFormatter
+from matplotlib.ticker import PercentFormatter
 
 from lib.log import logger
 from lib.phases import PHASES as PHASE_WINDOWS
@@ -38,15 +38,6 @@ PHASES: dict[str, str] = {
     "result_delivery_s": "Result delivery",
 }
 PHASE_COLORS: list[str] = ["#1F4E79", "#4C9BE8", "#C0392B", "#6FBF73", "#F2C14E", "#E8873C", "#8E44AD", "#7F8C8D"]
-COST_SERVICES: dict[str, str] = {
-    "ec2_cost_usd": "EC2",
-    "dynamodb_cost_usd": "DynamoDB",
-    "s3_cost_usd": "S3",
-    "sqs_cost_usd": "SQS",
-    "lambda_cost_usd": "Lambda",
-    "apigateway_cost_usd": "API Gateway",
-}
-COST_COLORS: list[str] = ["#1F4E79", "#4C9BE8", "#C0392B", "#6FBF73", "#F2C14E", "#8E44AD"]
 SELECTED_SIZES: tuple[int, ...] = (10_000, 80_000, 150_000)
 SIZE_TICKS: tuple[int, ...] = (10_000, 30_000, 50_000, 70_000, 90_000, 110_000, 130_000, 150_000)
 DPI = 600
@@ -60,9 +51,7 @@ PHASES_BASE_HEIGHT = 0.9
 PHASES_MIN_HEIGHT = 4.0
 SELECTED_FIG_SIZE = (6.6, 3.5)
 LINE_FIG_SIZE = (6.4, 3.5)
-COST_SERVICES_FIG_SIZE = (6.4, 2.2)
 BAR_WIDTH = 0.78
-COST_BAR_WIDTH = 0.56
 OVERHEAD_FIG_SIZE = (7.2, 4.3)
 OVERHEAD_BAR_WIDTH = 0.68
 OVERHEAD_X_MARGIN = 0.3
@@ -137,9 +126,6 @@ def load() -> pd.DataFrame:
     df = pd.read_csv(PHASE_TIMINGS_CSV)
     timing_cols = [*PHASES, "total_s"]
     df[timing_cols] = df[timing_cols].apply(pd.to_numeric, errors="coerce")
-    cost_cols = [c for c in [*COST_SERVICES, "total_cost_usd"] if c in df.columns]
-    if cost_cols:
-        df[cost_cols] = df[cost_cols].apply(pd.to_numeric, errors="coerce")
     df["dataset_size"] = df["dataset_size"].astype(int)
     df["label"] = df["tree"].map(LABELS)
     return df
@@ -155,10 +141,6 @@ def _save(fig: Figure, name: str) -> None:
 def _format_size_axis(ax: Axes) -> None:
     ax.set_xticks(list(SIZE_TICKS))
     ax.set_xticklabels([f"{size // 1000}K" for size in SIZE_TICKS])
-
-
-def _format_usd(value: float, _pos: float) -> str:
-    return f"${value:.3f}"
 
 
 def _format_signed(value: float, decimals: int) -> str:
@@ -351,67 +333,6 @@ def scaling_figure(df: pd.DataFrame) -> None:
     _save(fig, "sweep-scaling.png")
 
 
-def cost_size_figure(df: pd.DataFrame) -> None:
-    fig, ax = plt.subplots(figsize=LINE_FIG_SIZE)
-    sns.lineplot(
-        data=df,
-        x="dataset_size",
-        y="total_cost_usd",
-        hue="label",
-        hue_order=[LABELS[t] for t in Tree],
-        palette={LABELS[t]: c for t, c in PALETTE.items()},
-        marker="o",
-        markersize=4.5,
-        linewidth=1.8,
-        errorbar=("ci", 95),
-        ax=ax,
-    )
-    ax.set_xlabel("Dataset size (records)")
-    ax.set_ylabel("Execution cost (USD)")
-    ax.yaxis.set_major_formatter(FuncFormatter(_format_usd))
-    ax.legend(title=None, frameon=False, loc="upper left")
-    _format_size_axis(ax)
-    _save(fig, "sweep-cost.png")
-
-
-def cost_services_figure(df: pd.DataFrame) -> None:
-    present_cols = [col for col in COST_SERVICES if col in df.columns]
-    order = [LABELS[t] for t in Tree]
-    by_service = (
-        df.groupby("label", as_index=False)[present_cols]
-        .mean()
-        .set_index("label")
-        .reindex(order)
-        .rename(columns=COST_SERVICES)
-    )
-    fig, ax = plt.subplots(figsize=COST_SERVICES_FIG_SIZE)
-    by_service.plot.barh(
-        stacked=True,
-        color=COST_COLORS[: len(present_cols)],
-        width=COST_BAR_WIDTH,
-        edgecolor="white",
-        linewidth=BAR_EDGE_WIDTH,
-        ax=ax,
-        legend=False,
-    )
-    ax.invert_yaxis()
-    ax.grid(axis="y", visible=False)
-    ax.tick_params(axis="y", length=0, pad=4)
-    ax.xaxis.set_major_formatter(FuncFormatter(_format_usd))
-    ax.set_xlabel("Mean execution cost (USD)")
-    ax.set_ylabel("")
-    ax.legend(
-        list(by_service.columns),
-        loc="lower center",
-        bbox_to_anchor=(0.5, 1.04),
-        ncol=len(by_service.columns),
-        frameon=False,
-        columnspacing=1.0,
-        handlelength=1.2,
-    )
-    _save(fig, "sweep-cost-services.png")
-
-
 def main() -> int:
     configure_style()
     FIG_DIR.mkdir(parents=True, exist_ok=True)
@@ -424,11 +345,6 @@ def main() -> int:
     else:
         logger.warning("overhead breakdown needs both rads and secure-rads runs; skipping")
     scaling_figure(df)
-    if "total_cost_usd" in df.columns:
-        cost_size_figure(df)
-        cost_services_figure(df)
-    else:
-        logger.warning("no cost columns in {}; skipping cost figures", PHASE_TIMINGS_CSV)
     return 0
 
 
