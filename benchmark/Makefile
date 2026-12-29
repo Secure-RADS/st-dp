@@ -30,10 +30,12 @@ help:
 	@echo "  make export && make plots"
 	@echo "  make all REPS=3"
 
-seed:
+include ../mk/preflight.mk
+
+seed: require-docker-arm64
 	uv run python -m execute $(SEED_FLAGS)
 
-run:
+run: require-docker-arm64
 	uv run python -m execute $(RUN_FLAGS)
 
 export:
@@ -44,6 +46,6 @@ plots:
 
 report: export plots
 
-all:
+all: require-docker-arm64
 	uv run python -m execute --reps $(REPS) $(TREE_FLAGS)
 	$(MAKE) report

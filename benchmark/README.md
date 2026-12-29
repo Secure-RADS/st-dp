@@ -50,7 +50,7 @@ Typical iteration: `make seed` once, then `make run REPS=1` / `make report` whil
 - Both trees deployed (registry, PDM, execution, log, cost, result-consumer; secure-rads also needs CSAV, verifier, and kms-service)
 - CSAV host running (`make up` / `make secure-rads-ready` from the repo root)
 - Docker (arm64) for the sample algorithm image, built before every `seed` and `run`
-- `uv` (Python); `bun` for `../seeding` generate/seed
+- `uv` (Python) and `bun` for `../seeding` generate/seed, both provided by Devbox
 
 Executors run on `c6g.large` on both trees. Secure-rads allocates a 1 vCPU / 2048 MiB enclave, and rads runs its container with `--cpus 1 --memory 2048m` so both trees give the algorithm the same compute.
 

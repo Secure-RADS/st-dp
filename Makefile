@@ -87,6 +87,8 @@ sce-logs:
 REGION := $(AWS_REGION)
 $(call env_require,AWS_REGION)
 KEY_PATH := $(CURDIR)/.ssh/csav-key.pem
+CSAV_WAIT_ATTEMPTS := 60
+include mk/preflight.mk
 LOG_HOST = $(LOG_HOST_SECURE_RADS)
 TELEMETRY_HOST = $(TELEMETRY_HOST_SECURE_RADS)
 COST_HOST = $(COST_HOST_SECURE_RADS)
@@ -164,7 +166,7 @@ registry-logs:
 	$(MAKE) -C secure/csav/registry-service logs
 
 # Start the CSAV host when needed, then wait for its restarted Compose service. execution-service is Lambda.
-secure-rads-ready:
+secure-rads-ready: require-csav-key
 	@set -eu; \
 	get_instance_id() { \
 		aws cloudformation describe-stacks \
@@ -174,17 +176,27 @@ secure-rads-ready:
 			--output text; \
 	}; \
 	wait_for_ip() { \
-		local instance_id="$$1" ip=""; \
+		local instance_id="$$1" ip="" attempt=1; \
 		while [ -z "$$ip" ] || [ "$$ip" = None ]; do \
+			if [ "$$attempt" -gt $(CSAV_WAIT_ATTEMPTS) ]; then echo "$$instance_id has no public IP after $(CSAV_WAIT_ATTEMPTS) attempts" >&2; exit 1; fi; \
+			attempt=$$((attempt + 1)); \
 			ip=$$(aws ec2 describe-instances --region "$(REGION)" --instance-ids "$$instance_id" --query 'Reservations[0].Instances[0].PublicIpAddress' --output text); \
 			[ -n "$$ip" ] && [ "$$ip" != None ] || sleep 2; \
 		done; \
 		echo "$$ip"; \
 	}; \
+	retry() { \
+		local what="$$1" attempt=1 err=""; shift; \
+		until err=$$("$$@" 2>&1); do \
+			if [ "$$attempt" -ge $(CSAV_WAIT_ATTEMPTS) ]; then echo "$$what is not reachable after $$attempt attempts: $$err" >&2; exit 1; fi; \
+			attempt=$$((attempt + 1)); \
+			sleep 5; \
+		done; \
+	}; \
 	wait_for_service() { \
 		local name="$$1" ip="$$2"; \
-		until ssh -i "$(KEY_PATH)" -o BatchMode=yes -o ConnectTimeout=5 -o StrictHostKeyChecking=accept-new "ec2-user@$$ip" true 2>/dev/null; do sleep 5; done; \
-		until curl -sS --connect-timeout 5 -o /dev/null "http://$$ip:8080/" 2>/dev/null; do sleep 5; done; \
+		retry "$$name SSH at $$ip" ssh -i "$(KEY_PATH)" -o BatchMode=yes -o ConnectTimeout=5 -o StrictHostKeyChecking=accept-new "ec2-user@$$ip" true; \
+		retry "$$name registry-service at $$ip:8080" curl -sS --connect-timeout 5 --max-time 10 -o /dev/null "http://$$ip:8080/"; \
 		echo "$$name ready at $$ip"; \
 	}; \
 	csav_id=$$(get_instance_id secure-rads-csav CsavInstanceId); \
@@ -208,7 +220,7 @@ secure-rads-seed:
 # Build phase (one app): make secure-rads-build APP=<dir> ALGORITHM_ID=<id>.
 # Builds the arm64 image, ships it to the csav host, and registers it under ALGORITHM_ID.
 # Prints {algorithmId, bucket, key}; watch `make registry-logs` alongside.
-secure-rads-build:
+secure-rads-build: require-csav-key require-docker-arm64
 	@test -n "$(APP)" || { echo "APP is required (a secure/samples dir)"; exit 1; }
 	@test -n "$(ALGORITHM_ID)" || { echo "ALGORITHM_ID is required"; exit 1; }
 	docker build --platform linux/arm64 -t $(APP):local secure/samples/$(APP)
@@ -256,7 +268,7 @@ secure-rads-run-all:
 
 # Start the existing hosts, then build, seed, and run the whole fleet. Build comes first because it
 # provisions the per-algorithm KMS keys used by seeding.
-secure-rads-all:
+secure-rads-all: require-csav-key require-docker-arm64
 	@test -n "$(WEBHOOK_URL)" || { echo "WEBHOOK_URL is required"; exit 1; }
 	$(MAKE) secure-rads-ready
 	$(MAKE) secure-rads-build-all
@@ -279,7 +291,7 @@ RADS_PDM_TABLE_PREFIX =$(shell aws cloudformation describe-stacks --stack-name r
 # Build phase (one app): make rads-build APP=<dir> ALGORITHM_ID=<id>.
 # Builds the arm64 image, gets a presigned S3 PUT URL from /upload, uploads the tarball straight to S3, then
 # /register verifies the object and records AlgorithmId -> (bucket, key). Prints that mapping.
-rads-build:
+rads-build: require-docker-arm64
 	@test -n "$(APP)" || { echo "APP is required (a rads/samples dir)"; exit 1; }
 	@test -n "$(ALGORITHM_ID)" || { echo "ALGORITHM_ID is required"; exit 1; }
 	docker build --platform linux/arm64 -t $(APP):local rads/samples/$(APP)

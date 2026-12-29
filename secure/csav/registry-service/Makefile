@@ -55,11 +55,11 @@ clean:
 	rm -f /tmp/registry-service
 
 # Pre-built asset baked into the app image at build time - rebuild only when sce-unit itself changes, not per upload.
-sce-unit-base:
+sce-unit-base: require-docker-arm64
 	docker build --platform linux/arm64 -f ../../sce-unit/Dockerfile -t sce-unit-base:latest ../../..
 
 # eif_build + kernel/init blobs - rebuild only when eif-build/ itself changes.
-eif-build-base:
+eif-build-base: require-docker-arm64
 	docker build --platform linux/arm64 -t eif-build-base:latest ../../eif-build
 
 # Self-signed client cert for mTLS to verifier-service - PoC only, baked
@@ -76,7 +76,7 @@ image: sce-unit-base eif-build-base
 
 # Save the image + .env (bucket/region/pins for compose var substitution) and scp
 # those to the instance. docker-compose.yml is baked at CSAV boot (UserData) — not shipped.
-ship: image
+ship: require-csav-key image
 	@$(call env_require,VERIFIER_URL)
 	@$(call env_require,VERIFIER_PUBKEY_SHA256)
 	@$(call env_require,VERIFIER_ATTEST_HOST)
@@ -111,7 +111,7 @@ ship: image
 	rm -f /tmp/registry-service.tar /tmp/registry-service.env
 
 # Load the shipped image and (re)start the systemd-managed compose stack.
-remote-up:
+remote-up: require-csav-key
 	$(SSH) "cd $(REMOTE_DIR) && docker load -i registry-service.tar && sudo systemctl restart csav-registry.service"
 
 remote-down:
@@ -134,3 +134,5 @@ destroy-storage:
 # Send a local .tar as an OCI image upload: make upload FILE=path/to/image.tar ALGORITHM_ID=<uuid>
 upload:
 	curl -F "image=@$(FILE)" -F "algorithmId=$(ALGORITHM_ID)" http://localhost:8080/upload
+
+include ../../../mk/preflight.mk
