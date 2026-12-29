@@ -4,20 +4,12 @@
   Secure and Transparent Data Processing for the GDPR, on AWS Nitro Enclaves
 </p>
 
-<p align="center">
-  <a href="https://secure-rads.org"><img alt="Project site" src="docs/images/buttons/project-site.svg" height="36"></a>
-  <a href="https://benchmark.secure-rads.org"><img alt="Benchmark report" src="docs/images/buttons/benchmark-report.svg" height="36"></a>
-  <a href="docs/getting-started.md"><img alt="Getting started" src="docs/images/buttons/getting-started.svg" height="36"></a>
-  <a href="#citation"><img alt="Citation" src="docs/images/buttons/cite.svg" height="36"></a>
-  <a href="LICENSE"><img alt="License: Apache 2.0" src="docs/images/buttons/license.svg" height="36"></a>
-</p>
-
 ![ST-DP architecture](docs/images/st-dp-architecture.svg)
 
 People whose records an organisation processes often have no way to find out which algorithm used them,
-or when. ST-DP (Secure and Transparent Data Processing) is a research architecture that addresses this
-for consent-based processing under the GDPR, in support of the transparency principle (Art. 5(1)) and
-the right of access (Art. 15).
+or when. [ST-DP](https://secure-rads.org) (Secure and Transparent Data Processing) is a research
+architecture that addresses this for consent-based processing under the GDPR, in support of the
+transparency principle (Art. 5(1)) and the right of access (Art. 15).
 
 This repository is a proof of concept of its core component, the Secure Computing Environment (SCE),
 on AWS Nitro Enclaves. Record contents are stored encrypted and decrypted only inside a remotely
@@ -53,10 +45,10 @@ phases stayed the same. Hosts that are already running were not measured.
 
 <table>
   <tr>
-    <th width="1%" align="left">Records</th>
-    <th width="33%" align="left">CE baseline</th>
-    <th width="33%" align="left">SCE</th>
-    <th width="33%" align="left">Overhead</th>
+    <th width="25%" align="left">Records</th>
+    <th width="25%" align="left">CE baseline</th>
+    <th width="25%" align="left">SCE</th>
+    <th width="25%" align="left">Overhead</th>
   </tr>
   <tr>
     <td>10,000</td>
@@ -76,13 +68,17 @@ phases stayed the same. Hosts that are already running were not measured.
     <td>133.8 s</td>
     <td>+7.0%</td>
   </tr>
+  <tr>
+    <td colspan="4">Mean end-to-end time over 10 runs per size on each side, measured from the run request until the result is stored. Overhead is relative to the CE baseline.</td>
+  </tr>
 </table>
 
 <img alt="Execution time against dataset size for the SCE and the CE baseline" src="docs/images/benchmark-scaling.svg" width="100%">
 
 <img alt="Share of the mean net SCE overhead by execution phase" src="docs/images/benchmark-overhead-breakdown.svg" width="100%">
 
-See [`benchmark/`](benchmark/README.md) for the method and remaining figures, and
+See the [benchmark report](https://benchmark.secure-rads.org) for interactive charts,
+[`benchmark/`](benchmark/README.md) for the method and remaining figures, and
 [`phase-timings.csv`](benchmark/results/phase-timings.csv) for the per-run measurements.
 
 ## Architecture
