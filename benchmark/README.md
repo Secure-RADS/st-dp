@@ -121,7 +121,7 @@ To export one sweep only, move other `results/raw/sweep-*.json` files aside firs
 - `sweep-overhead-breakdown.png`: diverging per-phase share of mean net SCE overhead across all dataset sizes (with Data retrieval split into fetch, decryption, and local write)
 - `sweep-scaling.png`: total execution time vs dataset size
 
-The root `README.md` uses white-background copies of `sweep-scaling.png` and `sweep-overhead-breakdown.png`, stored as `docs/images/benchmark-scaling.png` and `docs/images/benchmark-overhead-breakdown.png`. Refresh both copies and the numbers in its Results section after a new sweep.
+The root `README.md` shows restyled SVG versions of `sweep-scaling.png` and `sweep-overhead-breakdown.png`, stored in `docs/images/` next to white-background PNG copies. They were generated once from the same data, and `make plots` does not update them. After a new sweep, replace them and the numbers in the README Results section.
 
 ```sh
 make plots

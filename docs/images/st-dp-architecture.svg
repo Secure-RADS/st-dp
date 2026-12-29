@@ -1,82 +1,82 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 750" width="1200" height="750" role="img" aria-labelledby="title desc" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" width="1200" height="800" role="img" aria-labelledby="title desc" font-family="Inter, Helvetica, Arial, 'Liberation Sans', sans-serif">
   <title id="title">ST-DP architecture</title>
-  <desc id="desc">Data Subjects store personal data in Personal Data Management. The Data Controller submits an algorithm to the Algorithm Registry, which registers it with the Verifier. The Secure Computing Environment attests to the Verifier, reads encrypted data and the decryption key, returns the result to the Data Controller, and writes to the Log Service. Data Subjects query their usage records and the Supervisory Authority audits the log.</desc>
+  <desc id="desc">The Data Subject sends personal data to Personal Data Management and queries it. The Data Controller hosts the Secure Computing Environment and submits an algorithm to the Algorithm Registry, which registers it with the Verifier and supplies it to the Secure Computing Environment. The Secure Computing Environment attests to the Verifier, exchanges data with Personal Data Management and the Key Management Service, returns a result to the Data Controller, and logs to the Log Service. Personal Data Management reads the log and the Supervisory Authority audits it.</desc>
   <defs>
-    <marker id="data" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#15803d"/></marker>
-    <marker id="algorithm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#6d28d9"/></marker>
-    <marker id="attestation" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#c2410c"/></marker>
-    <marker id="log" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#b91c1c"/></marker>
-    <marker id="other" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#475569"/></marker>
+    <marker id="data" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#0b6b3a"/></marker>
+    <marker id="algorithm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#4c1d95"/></marker>
+    <marker id="attestation" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#f97316"/></marker>
+    <marker id="log" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#b0402f"/></marker>
+    <marker id="other" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1f2937"/></marker>
   </defs>
-  <rect width="1200" height="750" rx="16" fill="#ffffff"/>
-  <rect x="440" y="40" width="320" height="480" rx="16" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.8"/>
-  <g transform="translate(476 62) scale(1.25)" fill="none" stroke="#475569" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="1"/><path d="M9 7h2M13 7h2M9 11h2M13 11h2M9 15h2M13 15h2M10 22v-3h4v3"/></g>
-  <text x="518" y="83" font-size="17" font-weight="600" fill="#0f172a" text-anchor="start">Data Controller (DC)</text>
-  <path d="M120 170V250" fill="none" stroke="#15803d" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#data)"/>
-  <text x="110" y="215" font-size="14" font-weight="500" fill="#15803d" text-anchor="end">Personal data</text>
-  <path d="M210 170V250" fill="none" stroke="#475569" stroke-width="2.2" stroke-linejoin="round" stroke-dasharray="7 5" marker-start="url(#other)" marker-end="url(#other)"/>
-  <text x="220" y="215" font-size="14" font-weight="500" fill="#475569" text-anchor="start">Query</text>
-  <path d="M280 280H490" fill="none" stroke="#15803d" stroke-width="2.2" stroke-linejoin="round" marker-start="url(#data)" marker-end="url(#data)"/>
-  <text x="360" y="270" font-size="14" font-weight="500" fill="#15803d" text-anchor="middle">Encrypted data</text>
-  <path d="M490 625H350V315H280" fill="none" stroke="#475569" stroke-width="2.2" stroke-linejoin="round" stroke-dasharray="7 5" marker-end="url(#other)"/>
-  <text x="360" y="455" font-size="14" font-weight="500" fill="#475569" text-anchor="start">Reads</text>
-  <path d="M280 665H490" fill="none" stroke="#475569" stroke-width="2.2" stroke-linejoin="round" stroke-dasharray="7 5" marker-start="url(#other)" marker-end="url(#other)"/>
-  <text x="385" y="686" font-size="14" font-weight="500" fill="#475569" text-anchor="middle">Audit</text>
-  <path d="M760 105H920" fill="none" stroke="#6d28d9" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#algorithm)"/>
-  <text x="840" y="95" font-size="14" font-weight="500" fill="#6d28d9" text-anchor="middle">Algorithm</text>
-  <path d="M920 145H885V255H710" fill="none" stroke="#6d28d9" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#algorithm)"/>
-  <text x="822" y="245" font-size="14" font-weight="500" fill="#6d28d9" text-anchor="middle">Vetted algorithm</text>
-  <path d="M1040 170V250" fill="none" stroke="#475569" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#other)"/>
-  <text x="1050" y="215" font-size="14" font-weight="500" fill="#475569" text-anchor="start">Register</text>
-  <path d="M710 310H920" fill="none" stroke="#c2410c" stroke-width="2.2" stroke-linejoin="round" marker-start="url(#attestation)" marker-end="url(#attestation)"/>
-  <text x="840" y="300" font-size="14" font-weight="500" fill="#c2410c" text-anchor="middle">Remote attestation</text>
-  <path d="M710 455H920" fill="none" stroke="#15803d" stroke-width="2.2" stroke-linejoin="round" marker-start="url(#data)" marker-end="url(#data)"/>
-  <text x="840" y="445" font-size="14" font-weight="500" fill="#15803d" text-anchor="middle">Decryption key</text>
-  <path d="M600 235V180" fill="none" stroke="#475569" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#other)"/>
-  <path d="M600 475V600" fill="none" stroke="#b91c1c" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#log)"/>
-  <text x="612" y="565" font-size="14" font-weight="500" fill="#b91c1c" text-anchor="start">Processing records</text>
-  <rect x="525" y="125" width="150" height="55" rx="10" fill="#ffffff" stroke="#475569" stroke-width="1.8"/>
-  <g transform="translate(549 140) scale(1.05)" fill="none" stroke="#475569" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a1 1 0 0 0-1 1v18a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V7zM14 2v5h5M8.500 12h7M8.500 16h7"/></g>
-  <text x="588" y="158" font-size="16" font-weight="600" fill="#0f172a" text-anchor="start">Result</text>
-  <rect x="490" y="235" width="220" height="240" rx="14" fill="#fff7ed" stroke="#c2410c" stroke-width="2.6"/>
-  <g transform="translate(570 262) scale(2.5)" fill="none" stroke="#c2410c" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="14" height="14" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 1.500V5M15 1.500V5M9 19v3.500M15 19v3.500M1.500 9H5M1.500 15H5M19 9h3.500M19 15h3.500"/></g>
-  <text x="600" y="361" font-size="18" font-weight="700" fill="#0f172a" text-anchor="middle">Secure Computing</text>
-  <text x="600" y="384" font-size="18" font-weight="700" fill="#0f172a" text-anchor="middle">Environment (SCE)</text>
-  <text x="600" y="415" font-size="14" font-weight="400" fill="#475569" text-anchor="middle">Trusted Execution</text>
-  <text x="600" y="434" font-size="14" font-weight="400" fill="#475569" text-anchor="middle">Environment (TEE)</text>
-  <rect x="40" y="80" width="240" height="90" rx="12" fill="#f0fdf4" stroke="#15803d" stroke-width="1.8"/>
-  <g transform="translate(58 109) scale(1.33)" fill="none" stroke="#15803d" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="7" r="4"/><path d="M4 21v-1a7 7 0 0 1 7-7h2a7 7 0 0 1 7 7v1"/></g>
-  <text x="106" y="131" font-size="16" font-weight="600" fill="#0f172a" text-anchor="start">Data Subject (DS)</text>
-  <rect x="40" y="250" width="240" height="90" rx="12" fill="#f0fdf4" stroke="#15803d" stroke-width="1.8"/>
-  <g transform="translate(58 279) scale(1.33)" fill="none" stroke="#15803d" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></g>
-  <text x="106" y="291" font-size="16" font-weight="600" fill="#0f172a" text-anchor="start">Personal Data</text>
-  <text x="106" y="313" font-size="16" font-weight="600" fill="#0f172a" text-anchor="start">Management (PDM)</text>
-  <rect x="40" y="600" width="240" height="90" rx="12" fill="#f8fafc" stroke="#475569" stroke-width="1.8"/>
-  <g transform="translate(58 629) scale(1.33)" fill="none" stroke="#475569" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-6l9 6zM5 9v9M10 9v9M14 9v9M19 9v9M3 21h18"/></g>
-  <text x="106" y="641" font-size="16" font-weight="600" fill="#0f172a" text-anchor="start">Supervisory</text>
-  <text x="106" y="663" font-size="16" font-weight="600" fill="#0f172a" text-anchor="start">Authority (SA)</text>
-  <rect x="920" y="80" width="240" height="90" rx="12" fill="#f5f3ff" stroke="#6d28d9" stroke-width="1.8"/>
-  <g transform="translate(938 109) scale(1.33)" fill="none" stroke="#6d28d9" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6l-6 6l6 6M16 6l6 6l-6 6M13.500 4l-3 16"/></g>
-  <text x="986" y="121" font-size="16" font-weight="600" fill="#0f172a" text-anchor="start">Algorithm</text>
-  <text x="986" y="143" font-size="16" font-weight="600" fill="#0f172a" text-anchor="start">Registry (AR)</text>
-  <rect x="920" y="250" width="240" height="90" rx="12" fill="#fff7ed" stroke="#c2410c" stroke-width="1.8"/>
-  <g transform="translate(938 279) scale(1.33)" fill="none" stroke="#c2410c" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l8 3v6c0 5-3.400 9-8 11c-4.600-2-8-6-8-11V5zM8.500 12l2.500 2.500l4.500-5"/></g>
-  <text x="986" y="301" font-size="16" font-weight="600" fill="#0f172a" text-anchor="start">Verifier</text>
-  <rect x="920" y="420" width="240" height="90" rx="12" fill="#f0fdf4" stroke="#15803d" stroke-width="1.8"/>
-  <g transform="translate(938 449) scale(1.33)" fill="none" stroke="#15803d" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.500" cy="16.500" r="4.500"/><path d="M10.700 13.300L21 3M16 8l3 3"/></g>
-  <text x="986" y="461" font-size="16" font-weight="600" fill="#0f172a" text-anchor="start">Key Management</text>
-  <text x="986" y="483" font-size="16" font-weight="600" fill="#0f172a" text-anchor="start">Service (KMS)</text>
-  <rect x="490" y="600" width="220" height="90" rx="12" fill="#fef2f2" stroke="#b91c1c" stroke-width="1.8"/>
-  <g transform="translate(508 629) scale(1.33)" fill="none" stroke="#b91c1c" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a1 1 0 0 0-1 1v18a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V7zM14 2v5h5M8.500 12h7M8.500 16h7"/></g>
-  <text x="556" y="651" font-size="16" font-weight="600" fill="#0f172a" text-anchor="start">Log Service</text>
-  <path d="M920 590H970" fill="none" stroke="#15803d" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#data)"/>
-  <text x="984" y="595" font-size="14" font-weight="500" fill="#334155" text-anchor="start">Data flow</text>
-  <path d="M920 615H970" fill="none" stroke="#6d28d9" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#algorithm)"/>
-  <text x="984" y="620" font-size="14" font-weight="500" fill="#334155" text-anchor="start">Algorithm flow</text>
-  <path d="M920 640H970" fill="none" stroke="#c2410c" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#attestation)"/>
-  <text x="984" y="645" font-size="14" font-weight="500" fill="#334155" text-anchor="start">Remote attestation</text>
-  <path d="M920 665H970" fill="none" stroke="#b91c1c" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#log)"/>
-  <text x="984" y="670" font-size="14" font-weight="500" fill="#334155" text-anchor="start">Logging</text>
-  <path d="M920 690H970" fill="none" stroke="#475569" stroke-width="2.2" stroke-linejoin="round" stroke-dasharray="7 5" marker-end="url(#other)"/>
-  <text x="984" y="695" font-size="14" font-weight="500" fill="#334155" text-anchor="start">Query, read, and audit</text>
+  <rect x="0.75" y="0.75" width="1198.5" height="798.5" rx="16" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+  <rect x="540" y="40" width="260" height="540" rx="20" fill="#f6f2fb" stroke="#cbbfdd" stroke-width="2"/>
+  <rect x="40" y="90" width="250" height="160" rx="14" fill="#eaf5eb" stroke="#7fc784" stroke-width="2"/>
+  <rect x="300" y="290" width="200" height="100" rx="14" fill="#fef3cf" stroke="#d6b656" stroke-width="2"/>
+  <rect x="820" y="240" width="190" height="100" rx="14" fill="#fef3cf" stroke="#d6b656" stroke-width="2"/>
+  <rect x="968" y="380" width="196" height="85" rx="14" fill="#fbe5fb" stroke="#a879b0" stroke-width="2"/>
+  <rect x="968" y="560" width="196" height="90" rx="14" fill="#fbe5fb" stroke="#a879b0" stroke-width="2"/>
+  <rect x="540" y="660" width="260" height="90" rx="14" fill="#fbe1dd" stroke="#b0402f" stroke-width="2"/>
+  <rect x="40" y="660" width="250" height="90" rx="14" fill="#ecdfd8" stroke="#b8988a" stroke-width="2"/>
+  <path d="M290 170H375" fill="none" stroke="#0b6b3a" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#data)"/>
+  <path d="M400 238V290" fill="none" stroke="#0b6b3a" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#data)"/>
+  <path d="M165 250V340H300" fill="none" stroke="#1f2937" stroke-width="2.6" stroke-linejoin="round" stroke-dasharray="11 8" marker-start="url(#other)" marker-end="url(#other)"/>
+  <text x="154" y="302" font-size="18" font-weight="700" fill="#0f172a" text-anchor="end">Query</text>
+  <path d="M430 390V450H560" fill="none" stroke="#0b6b3a" stroke-width="2.6" stroke-linejoin="round" marker-start="url(#data)" marker-end="url(#data)"/>
+  <path d="M540 690H350V390" fill="none" stroke="#1f2937" stroke-width="2.6" stroke-linejoin="round" stroke-dasharray="11 8" marker-end="url(#other)"/>
+  <text x="338" y="562" font-size="18" font-weight="700" fill="#0f172a" text-anchor="end">Reads</text>
+  <path d="M290 725H540" fill="none" stroke="#1f2937" stroke-width="2.6" stroke-linejoin="round" stroke-dasharray="11 8" marker-start="url(#other)" marker-end="url(#other)"/>
+  <text x="415" y="751" font-size="18" font-weight="700" fill="#0f172a" text-anchor="middle">Audit</text>
+  <path d="M670 332V232" fill="none" stroke="#1f2937" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#other)"/>
+  <path d="M670 528V660" fill="none" stroke="#b0402f" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#log)"/>
+  <text x="684" y="626" font-size="18" font-weight="700" fill="#0f172a" text-anchor="start">Log</text>
+  <path d="M800 145H874" fill="none" stroke="#4c1d95" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#algorithm)"/>
+  <path d="M910 190V240" fill="none" stroke="#4c1d95" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#algorithm)"/>
+  <path d="M860 340V410H780" fill="none" stroke="#4c1d95" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#algorithm)"/>
+  <path d="M925 340V410H968" fill="none" stroke="#1f2937" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#other)"/>
+  <text x="938" y="369" font-size="18" font-weight="700" fill="#0f172a" text-anchor="start">Register</text>
+  <path d="M780 450H968" fill="none" stroke="#f97316" stroke-width="2.6" stroke-linejoin="round" marker-start="url(#attestation)" marker-end="url(#attestation)"/>
+  <path d="M780 490H1070V560" fill="none" stroke="#0b6b3a" stroke-width="2.6" stroke-linejoin="round" marker-start="url(#data)" marker-end="url(#data)"/>
+  <g transform="translate(72 108) scale(2)" fill="#15803d" stroke="#15803d" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="7.500" r="4.500"/><path d="M3 22a9 8 0 0 1 18 0z"/></g>
+  <text x="200" y="126.0" font-size="18" font-weight="700" fill="#0f172a" text-anchor="middle">Data Subject</text>
+  <text x="200" y="150.0" font-size="18" font-weight="700" fill="#0f172a" text-anchor="middle">(DS)</text>
+  <g transform="translate(90 178) scale(2.5)" fill="none" stroke="#15803d" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="13" rx="1"/><path d="M12 16v4M7 21h10"/></g>
+  <g transform="translate(178 178) scale(2.5)" fill="none" stroke="#15803d" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="1.500" width="12" height="21" rx="2"/><path d="M6 5h12M6 18.500h12"/></g>
+  <g transform="translate(364 122) scale(3)" fill="none" stroke="#0b6b3a" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a1 1 0 0 0-1 1v18a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V7zM14 2v5h5M8.500 11h7M8.500 14.500h7M8.500 18h7"/></g>
+  <text x="400" y="222" font-size="18" font-weight="700" fill="#0f172a" text-anchor="middle">Personal data</text>
+  <text x="400" y="322.0" font-size="18" font-weight="700" fill="#0f172a" text-anchor="middle">Personal Data</text>
+  <text x="400" y="346.0" font-size="18" font-weight="700" fill="#0f172a" text-anchor="middle">Management</text>
+  <text x="400" y="370.0" font-size="18" font-weight="700" fill="#0f172a" text-anchor="middle">(PDM)</text>
+  <g transform="translate(556 58) scale(2.1)" fill="none" stroke="#4c1d95" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="1"/><path d="M9 6.500h2M13 6.500h2M9 10.500h2M13 10.500h2M9 14.500h2M13 14.500h2M10 22v-3.500h4V22"/></g>
+  <text x="700" y="84.0" font-size="18" font-weight="700" fill="#0f172a" text-anchor="middle">Data Controller</text>
+  <text x="700" y="108.0" font-size="18" font-weight="700" fill="#0f172a" text-anchor="middle">(DC)</text>
+  <g transform="translate(637 134) scale(2.75)" fill="none" stroke="#1f2937" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a1 1 0 0 0-1 1v18a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V7zM14 2v5h5M8.500 11h7M8.500 14.500h7M8.500 18h7"/></g>
+  <text x="670" y="224" font-size="18" font-weight="700" fill="#0f172a" text-anchor="middle">Result</text>
+  <path d="M876 100h48l20 20v70h-68zM924 100v20h20" fill="#ffffff" stroke="#4c1d95" stroke-width="3" stroke-linejoin="round"/>
+  <text x="910" y="155" font-size="18" font-weight="700" fill="#4c1d95" text-anchor="middle">func()</text>
+  <text x="915" y="284.0" font-size="18" font-weight="700" fill="#0f172a" text-anchor="middle">Algorithm</text>
+  <text x="915" y="308.0" font-size="18" font-weight="700" fill="#0f172a" text-anchor="middle">Registry (AR)</text>
+  <path d="M562 370H580M760 370H778M562 410H580M760 410H778M562 450H580M760 450H778M562 490H580M760 490H778M610 317V335M610 525V543M650 317V335M650 525V543M690 317V335M690 525V543M730 317V335M730 525V543" stroke="#f97316" stroke-width="7" stroke-linecap="round"/>
+  <rect x="580" y="335" width="180" height="190" rx="10" fill="#ffffff" stroke="#f97316" stroke-width="7"/>
+  <path d="M602 396V357H641M699 357H738V396M738 464V503H699M641 503H602V464" fill="none" stroke="#f97316" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+  <text x="670" y="424.0" font-size="22" font-weight="700" fill="#0f172a" text-anchor="middle">SCE</text>
+  <text x="670" y="448.0" font-size="22" font-weight="700" fill="#0f172a" text-anchor="middle">(TEE)</text>
+  <g transform="translate(986 404) scale(1.6)" fill="none" stroke="#1f2937" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l8 3v6c0 5-3.400 9-8 11c-4.600-2-8-6-8-11V5zM8.500 12l2.500 2.500l4.500-5"/></g>
+  <text x="1094" y="429" font-size="18" font-weight="700" fill="#0f172a" text-anchor="middle">Verifier</text>
+  <g transform="translate(984 587) scale(1.5)" fill="none" stroke="#1f2937" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.500" cy="16.500" r="4.500"/><path d="M10.700 13.300L21 3M16 8l3 3"/></g>
+  <text x="1094" y="587.0" font-size="18" font-weight="700" fill="#0f172a" text-anchor="middle">Key</text>
+  <text x="1094" y="611.0" font-size="18" font-weight="700" fill="#0f172a" text-anchor="middle">Management</text>
+  <text x="1094" y="635.0" font-size="18" font-weight="700" fill="#0f172a" text-anchor="middle">Service</text>
+  <g transform="translate(566 682) scale(1.95)" fill="none" stroke="#b0402f" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a1 1 0 0 0-1 1v18a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V7zM14 2v5h5M8.500 11h7M8.500 14.500h7M8.500 18h7"/></g>
+  <rect x="562" y="682" width="34" height="16" rx="3" fill="#b0402f"/>
+  <text x="579" y="694.5" font-size="12" font-weight="700" fill="#ffffff" text-anchor="middle">LOG</text>
+  <text x="692" y="711" font-size="18" font-weight="700" fill="#0f172a" text-anchor="middle">Log Service</text>
+  <g transform="translate(58 680) scale(2.1)" fill="none" stroke="#5b2c4a" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-6l9 6zM5 9v9M10 9v9M14 9v9M19 9v9M3 21h18"/></g>
+  <text x="200" y="699.0" font-size="18" font-weight="700" fill="#0f172a" text-anchor="middle">Supervisory</text>
+  <text x="200" y="723.0" font-size="18" font-weight="700" fill="#0f172a" text-anchor="middle">Authority (SA)</text>
+  <path d="M936 694H972" stroke="#0b6b3a" stroke-width="6" stroke-linecap="round"/>
+  <text x="988" y="700" font-size="18" font-weight="500" fill="#0f172a" text-anchor="start">Data flow</text>
+  <path d="M936 722H972" stroke="#4c1d95" stroke-width="6" stroke-linecap="round"/>
+  <text x="988" y="728" font-size="18" font-weight="500" fill="#0f172a" text-anchor="start">Algorithm flow</text>
+  <path d="M936 750H972" stroke="#f97316" stroke-width="6" stroke-linecap="round"/>
+  <text x="988" y="756" font-size="18" font-weight="500" fill="#0f172a" text-anchor="start">Remote attestation</text>
 </svg>

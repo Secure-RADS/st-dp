@@ -61,9 +61,9 @@ The benchmark runs the same clinical-trial eligibility algorithm in the SCE and 
 | 80,000 | 106.9 s | 115.5 s | +8.0% |
 | 150,000 | 125.0 s | 133.8 s | +7.0% |
 
-![Execution time against dataset size for the SCE and the CE baseline](docs/images/benchmark-scaling.png)
+![Execution time against dataset size for the SCE and the CE baseline](docs/images/benchmark-scaling.svg)
 
-![Share of the mean net SCE overhead by execution phase](docs/images/benchmark-overhead-breakdown.png)
+![Share of the mean net SCE overhead by execution phase](docs/images/benchmark-overhead-breakdown.svg)
 
 Every run launches a new EC2 instance, and that cold start accounts for 71-74% of the mean execution
 time. The overhead percentages include it, so they would differ on pre-provisioned hosts.
