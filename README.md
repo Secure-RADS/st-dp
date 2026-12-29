@@ -1,4 +1,18 @@
-# ST-DP
+<h1 align="center">ST-DP</h1>
+
+<p align="center">
+  Secure and Transparent Data Processing for the GDPR, on AWS Nitro Enclaves
+</p>
+
+<p align="center">
+  <a href="https://secure-rads.org"><img alt="Project site" src="https://img.shields.io/badge/Project_site-secure--rads.org-4c1d95?style=flat-square"></a>
+  <a href="https://benchmark.secure-rads.org"><img alt="Benchmark report" src="https://img.shields.io/badge/Benchmark-report-0b6b3a?style=flat-square"></a>
+  <a href="docs/getting-started.md"><img alt="Getting started" src="https://img.shields.io/badge/Docs-getting_started-1f2937?style=flat-square"></a>
+  <a href="#citation"><img alt="Citation" src="https://img.shields.io/badge/Cite-ACSW_2025-f97316?style=flat-square"></a>
+  <a href="LICENSE"><img alt="License: Apache 2.0" src="https://img.shields.io/badge/License-Apache_2.0-b0402f?style=flat-square"></a>
+</p>
+
+![ST-DP architecture](docs/images/st-dp-architecture.svg)
 
 People whose records an organisation processes often have no way to find out which algorithm used them,
 or when. ST-DP (Secure and Transparent Data Processing) is a research architecture that addresses this
@@ -14,10 +28,6 @@ Controller, receives the algorithm's signed output, not direct access to the rec
 **The SCE adds 6-8% to end-to-end execution time** over the same algorithm in a plain Docker
 container, measured on 10,000 to 150,000 synthetic health records with a new EC2 instance for every
 run.
-
-[Project site](https://secure-rads.org) | [Benchmark report](https://benchmark.secure-rads.org) |
-[Architecture](docs/architecture.md) | [Getting started](docs/getting-started.md) |
-[Citation](#citation)
 
 This is research code, not production software. Use synthetic data and an isolated AWS account; see
 [Known limitations](#known-limitations).
@@ -41,28 +51,47 @@ Every run launches a new EC2 instance, and that cold start accounts for 71-74% o
 time. The percentages above include it. Without it, the relative overhead would be higher if the other
 phases stayed the same. Hosts that are already running were not measured.
 
-| Records | CE baseline | SCE | Overhead |
-| --- | --- | --- | --- |
-| 10,000 | 90.2 s | 96.9 s | +7.5% |
-| 80,000 | 106.9 s | 115.5 s | +8.0% |
-| 150,000 | 125.0 s | 133.8 s | +7.0% |
+<table>
+  <tr>
+    <th width="1%" align="left">Records</th>
+    <th width="33%" align="left">CE baseline</th>
+    <th width="33%" align="left">SCE</th>
+    <th width="33%" align="left">Overhead</th>
+  </tr>
+  <tr>
+    <td>10,000</td>
+    <td>90.2 s</td>
+    <td>96.9 s</td>
+    <td>+7.5%</td>
+  </tr>
+  <tr>
+    <td>80,000</td>
+    <td>106.9 s</td>
+    <td>115.5 s</td>
+    <td>+8.0%</td>
+  </tr>
+  <tr>
+    <td>150,000</td>
+    <td>125.0 s</td>
+    <td>133.8 s</td>
+    <td>+7.0%</td>
+  </tr>
+</table>
 
-![Execution time against dataset size for the SCE and the CE baseline](docs/images/benchmark-scaling.svg)
+<img alt="Execution time against dataset size for the SCE and the CE baseline" src="docs/images/benchmark-scaling.svg" width="100%">
 
-![Share of the mean net SCE overhead by execution phase](docs/images/benchmark-overhead-breakdown.svg)
+<img alt="Share of the mean net SCE overhead by execution phase" src="docs/images/benchmark-overhead-breakdown.svg" width="100%">
 
 See [`benchmark/`](benchmark/README.md) for the method and remaining figures, and
 [`phase-timings.csv`](benchmark/results/phase-timings.csv) for the per-run measurements.
 
 ## Architecture
 
-![ST-DP architecture](docs/images/st-dp-architecture.svg)
-
-ST-DP separates the Data Controller that decides why personal data is processed from the services
-that store, process, and audit it. The threat model treats the Data Controller and the enclave's parent
-host as untrusted. It trusts the enclave hardware, Algorithm Registry, Verifier, KMS, and Log Service,
-and assumes the Personal Data Management service (PDM) is available. Side-channel attacks and metadata
-leakage through the parent host are out of scope.
+As the diagram at the top shows, ST-DP separates the Data Controller that decides why personal data is
+processed from the services that store, process, and audit it. The threat model treats the Data
+Controller and the enclave's parent host as untrusted. It trusts the enclave hardware, Algorithm
+Registry, Verifier, KMS, and Log Service, and assumes the Personal Data Management service (PDM) is
+available. Side-channel attacks and metadata leakage through the parent host are out of scope.
 
 Execution runs in two phases: a build phase packages a Data Controller's image into a registered
 artifact, and an execution phase runs that artifact over personal data and delivers results to a
