@@ -73,10 +73,11 @@
   <g transform="translate(46.33 683.33) scale(2.222)" fill="none" stroke="#5b2c4a" stroke-width="1.62" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-6l9 6zM5 9v9M9.67 9v9M14.33 9v9M19 9v9M3 21h18"/></g>
   <text x="166" y="704.44" font-size="18" font-weight="700" fill="#0f172a" text-anchor="middle">Supervisory</text>
   <text x="166" y="728.44" font-size="18" font-weight="700" fill="#0f172a" text-anchor="middle">Authority (SA)</text>
-  <path d="M773 680H797" stroke="#0b6b3a" stroke-width="6" stroke-linecap="round"/>
-  <text x="810" y="685.73" font-size="16" font-weight="500" fill="#0f172a" text-anchor="start">Data flow</text>
-  <path d="M773 710H797" stroke="#4c1d95" stroke-width="6" stroke-linecap="round"/>
-  <text x="810" y="715.73" font-size="16" font-weight="500" fill="#0f172a" text-anchor="start">Algorithm flow</text>
-  <path d="M773 740H797" stroke="#f97316" stroke-width="6" stroke-linecap="round"/>
-  <text x="810" y="745.73" font-size="16" font-weight="500" fill="#0f172a" text-anchor="start">Remote attestation</text>
+  <rect x="960" y="40" width="200" height="120" rx="14" fill="#ffffff" stroke="#cbd5e1" stroke-width="2"/>
+  <path d="M977 70H1001" stroke="#0b6b3a" stroke-width="6" stroke-linecap="round"/>
+  <text x="1013" y="75.73" font-size="16" font-weight="500" fill="#0f172a" text-anchor="start">Data flow</text>
+  <path d="M977 100H1001" stroke="#4c1d95" stroke-width="6" stroke-linecap="round"/>
+  <text x="1013" y="105.73" font-size="16" font-weight="500" fill="#0f172a" text-anchor="start">Algorithm flow</text>
+  <path d="M977 130H1001" stroke="#f97316" stroke-width="6" stroke-linecap="round"/>
+  <text x="1013" y="135.73" font-size="16" font-weight="500" fill="#0f172a" text-anchor="start">Remote attestation</text>
 </svg>
